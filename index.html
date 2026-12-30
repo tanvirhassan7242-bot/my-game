@@ -1,0 +1,2461 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ridge Rush: Mountain & Jungle Off-Road</title>
+  <style>
+    :root{
+      --bg:#0b0f14; --panel:#121a22cc; --panel2:#0f151dcc; --line:#2a3a4a;
+      --accent:#ffb340; --accent2:#58e0a0; --danger:#ff5d5d; --text:#e8f0f7; --muted:#9fb0c2;
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);font-family:Segoe UI,system-ui,-apple-system,sans-serif;color:var(--text)}
+    #app{position:fixed;inset:0}
+    canvas{display:block}
+    /* Shared UI */
+    .panel{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid #2d3e52;border-radius:14px;backdrop-filter:blur(6px);box-shadow:0 10px 40px #0008}
+    .btn{appearance:none;border:1px solid #4a5f77;background:#1a2633;color:var(--text);padding:10px 16px;border-radius:10px;font-weight:700;cursor:pointer;letter-spacing:.3px}
+    .btn:hover{background:#243446;border-color:#6a86a3}
+    .btn.primary{background:linear-gradient(180deg,#ffbf55,#e48a1a);color:#1a1205;border-color:#ffc777}
+    .btn.primary:hover{filter:brightness(1.05)}
+    .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+    .label{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:1.2px}
+    .value{font-variant-numeric:tabular-nums}
+    /* Garage overlay */
+    #garage{position:fixed;inset:0;display:flex;align-items:stretch;justify-content:space-between;padding:28px;pointer-events:none}
+    #garage .left,#garage .right{pointer-events:auto}
+    #garage .left{width:min(420px,42vw);align-self:flex-start;padding:22px}
+    #garage .right{width:min(360px,36vw);align-self:flex-start;padding:22px}
+    #title{font-size:34px;font-weight:900;line-height:1;letter-spacing:.5px;margin:0 0 4px}
+    #title span{color:var(--accent)}
+    #subtitle{color:var(--muted);margin:0 0 18px;font-size:14px}
+    .section{margin-top:16px;padding-top:14px;border-top:1px solid #2a3a4a}
+    .section h3{margin:0 0 10px;font-size:13px;color:#cfe0f1;text-transform:uppercase;letter-spacing:1.4px}
+    .car-cards{display:flex;flex-direction:column;gap:8px}
+    .car-card{padding:10px 12px;border:1px solid #33485f;border-radius:10px;background:#141d28;cursor:pointer}
+    .car-card.active{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:#1c2632}
+    .car-card .name{font-weight:800;font-size:15px}
+    .car-card .desc{font-size:12px;color:var(--muted);margin-top:2px}
+    .stats{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin-top:8px;font-size:12px}
+    .stat b{color:#dceaf6}
+    .swatches{display:flex;gap:8px;flex-wrap:wrap}
+    .swatch{width:30px;height:30px;border-radius:50%;border:2px solid #556a80;cursor:pointer;box-shadow:inset 0 0 0 2px #0005}
+    .swatch.active{border-color:#fff;transform:scale(1.08)}
+    .option-row{display:flex;gap:8px;flex-wrap:wrap}
+    .opt{padding:8px 10px;border-radius:8px;border:1px solid #3a4f66;background:#17212c;font-size:12px;cursor:pointer;color:#d7e5f2}
+    .opt.active{border-color:var(--accent2);color:#eafff7;background:#162a24}
+    .toggle{display:flex;align-items:center;gap:10px;font-size:13px}
+    .toggle input{width:18px;height:18px;accent-color:var(--accent2)}
+    #startRow{margin-top:18px;display:flex;gap:10px;align-items:center}
+    #garageHint{font-size:12px;color:var(--muted);margin-top:10px;line-height:1.5}
+    /* HUD */
+    #hud{position:fixed;inset:0;pointer-events:none;display:none}
+    #hud .topbar{position:absolute;top:16px;left:50%;transform:translateX(-50%);padding:8px 16px;font-size:12px;color:#d6e6f5;letter-spacing:.8px}
+    #hud .topbar b{color:var(--accent)}
+    #speedo{position:absolute;left:26px;bottom:24px;padding:16px 20px;min-width:240px}
+    #speedVal{font-size:46px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+    #speedUnit{font-size:13px;color:var(--muted);margin-left:6px;letter-spacing:1px}
+    #gearRow{display:flex;align-items:end;gap:10px;margin-top:6px}
+    #gear{font-size:28px;font-weight:800;color:var(--accent);min-width:28px}
+    .bar-wrap{margin-top:10px}
+    .bar-label{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:1px}
+    .bar{height:10px;background:#0a1118;border:1px solid #2d4054;border-radius:99px;overflow:hidden}
+    .bar > i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#43d17f,#d7e85a,#ff9a4a);transition:width .06s linear}
+    .bar.nos > i{background:linear-gradient(90deg,#4ad6ff,#6a7dff)}
+    .bar.dmg > i{background:linear-gradient(90deg,#7dff8a,#ffd35a,#ff5d5d);width:0%}
+    #rightHud{position:absolute;right:26px;bottom:24px;padding:14px 16px;min-width:220px;font-size:12px;line-height:1.7;color:#d3e2f0}
+    #rightHud kbd{background:#1d2a38;border:1px solid #3a4f66;border-radius:4px;padding:1px 5px;font-size:11px;color:#eef6ff}
+    #msg{position:absolute;top:18%;left:50%;transform:translateX(-50%);padding:12px 20px;font-size:20px;font-weight:800;letter-spacing:1px;display:none;text-align:center}
+    #msg small{display:block;font-size:13px;font-weight:600;color:#d6e3ef;margin-top:4px}
+    #minimapWrap{position:absolute;right:26px;top:20px;padding:8px}
+    #minimap{display:block;width:170px;height:170px;border-radius:8px;background:#0a1117}
+    #camLabel{position:absolute;left:26px;top:20px;padding:8px 12px;font-size:12px;color:#d6e6f5}
+    /* Mobile hint */
+    @media (max-width: 900px){
+      #garage{flex-direction:column;gap:10px;overflow:auto;padding:12px}
+      #garage .left,#garage .right{width:auto}
+      #title{font-size:26px}
+      #speedVal{font-size:36px}
+      #minimap{width:120px;height:120px}
+      #rightHud{display:none}
+    }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+
+  <!-- GARAGE / PRE-RACE CUSTOMIZATION -->
+  <div id="garage">
+    <div class="left panel">
+      <h1 id="title">RIDGE <span>RUSH</span></h1>
+      <p id="subtitle">Mountain &amp; Jungle Off-Road &bull; NFS-inspired</p>
+
+      <div class="section">
+        <h3>1. Select Car</h3>
+        <div class="car-cards" id="carCards"></div>
+      </div>
+
+      <div class="section">
+        <h3>2. Body Paint</h3>
+        <div class="swatches" id="paintSwatches"></div>
+      </div>
+
+      <div class="section">
+        <h3>3. Wheels</h3>
+        <div class="option-row" id="wheelOptions"></div>
+      </div>
+
+      <div class="section">
+        <h3>4. Rear Spoiler</h3>
+        <div class="option-row" id="spoilerOptions"></div>
+      </div>
+
+      <div class="section">
+        <h3>5. Neon Underglow</h3>
+        <label class="toggle"><input type="checkbox" id="neonToggle" checked /> Enable underglow</label>
+        <div class="swatches" id="neonSwatches" style="margin-top:10px"></div>
+      </div>
+
+      <div id="startRow">
+        <button class="btn primary" id="startBtn">START RACE</button>
+        <span class="label">Click to enable audio</span>
+      </div>
+      <div id="garageHint">Tip: Tune your build here. You can still reset (<b>R</b>) during the run. The mountain has real cliff drops &mdash; keep your line clean.</div>
+    </div>
+
+    <div class="right panel">
+      <div class="section" style="margin-top:0;padding-top:0;border-top:none">
+        <h3>Car Specs</h3>
+        <div id="specName" style="font-size:22px;font-weight:800;margin-bottom:8px">Valkyrie Aero</div>
+        <div class="stats" id="specStats"></div>
+      </div>
+      <div class="section">
+        <h3>Handling Profile</h3>
+        <div id="specDesc" style="font-size:13px;color:#c9d9e8;line-height:1.6"></div>
+      </div>
+      <div class="section">
+        <h3>Controls</h3>
+        <div style="font-size:12px;line-height:1.9;color:#c9d9e8">
+          <b>W/Up</b> throttle &bull; <b>S/Down</b> brake/reverse<br/>
+          <b>A/D</b> steer &bull; <b>Space</b> handbrake/drift<br/>
+          <b>Shift</b> NOS &bull; <b>C</b> camera &bull; <b>L</b> headlights &bull; <b>R</b> reset
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- IN-GAME HUD -->
+  <div id="hud">
+    <div id="camLabel" class="panel">CAM: <b id="camName">Chase</b> <span style="color:#8fa3b8">(C)</span></div>
+    <div class="topbar panel">RIDGE RUSH &bull; <b id="hudCarName">Valkyrie Aero</b> &bull; FINISH THE LOOP &bull; DON'T GO OVER THE EDGE</div>
+    <div id="minimapWrap" class="panel"><canvas id="minimap" width="220" height="220"></canvas></div>
+
+    <div id="speedo" class="panel">
+      <div><span id="speedVal">0</span><span id="speedUnit">KM/H</span></div>
+      <div id="gearRow">
+        <div><div class="label">Gear</div><div id="gear">N</div></div>
+        <div style="flex:1">
+          <div class="bar-wrap" style="margin-top:0">
+            <div class="bar-label"><span>RPM</span><span id="rpmText">0</span></div>
+            <div class="bar"><i id="rpmBar"></i></div>
+          </div>
+        </div>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar-label"><span>NOS</span><span id="nosText">100%</span></div>
+        <div class="bar nos"><i id="nosBar" style="width:100%"></i></div>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar-label"><span>Damage</span><span id="dmgText">0%</span></div>
+        <div class="bar dmg"><i id="dmgBar" style="width:0%"></i></div>
+      </div>
+    </div>
+
+    <div id="rightHud" class="panel">
+      <div><kbd>W</kbd>/<kbd>S</kbd> throttle/brake &nbsp; <kbd>A</kbd>/<kbd>D</kbd> steer</div>
+      <div><kbd>Space</kbd> handbrake/drift &nbsp; <kbd>Shift</kbd> NOS</div>
+      <div><kbd>C</kbd> camera &nbsp; <kbd>L</kbd> headlights &nbsp; <kbd>R</kbd> reset</div>
+      <div style="margin-top:6px;color:#8fb3a0" id="surfaceLabel">Surface: Road</div>
+      <div style="color:#8fa3b8" id="timeLabel">Run: 0.0s</div>
+    </div>
+
+    <div id="msg" class="panel"></div>
+  </div>
+
+  <script type="module">
+
+    // ============================================================
+    // Ridge Rush - single-file 3D off-road racing game
+    // Stack: Three.js (ES module) + Web Audio API (procedural)
+    // Sections:
+    //   1. Imports & utilities
+    //   2. Config / car catalog
+    //   3. Input
+    //   4. Audio engine (procedural)
+    //   5. Track model (centerline, elevation, width)
+    //   6. Environment build (terrain, road, foliage, props)
+    //   7. Car factory + physics
+    //   8. Particles (dust/smoke)
+    //   9. Camera
+    //  10. HUD/minimap
+    //  11. Main game loop / state
+    // ============================================================
+
+    import * as THREE from 'https://unpkg.com/three@0.160.0/build/three.module.js';
+
+    // -------------------- 1) Utilities --------------------
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const damp = (a, b, lambda, dt) => lerp(a, b, 1 - Math.exp(-lambda * dt)); // frame-rate independent smoothing
+    const TAU = Math.PI * 2;
+    const rand = (a=0,b=1)=>a+Math.random()*(b-a);
+    const randi = (a,b)=>Math.floor(rand(a,b+1));
+
+    function formatTime(s){
+      const m = Math.floor(s/60);
+      const ss = (s%60).toFixed(1).padStart(4,'0');
+      return m>0 ? `${m}:${ss}` : `${s.toFixed(1)}s`;
+    }
+
+    // Simple deterministic-ish noise (sin hash) for terrain/foliage placement
+    function n2(x,y){
+      return fract(Math.sin(x*127.1 + y*311.7) * 43758.5453123);
+    }
+    function fract(x){ return x - Math.floor(x); }
+    function smoothstep(e0,e1,x){ const t=clamp((x-e0)/(e1-e0),0,1); return t*t*(3-2*t); }
+
+    // -------------------- 2) Config / Catalog --------------------
+    // reasoning: false (no hidden chain-of-thought; deterministic config only)
+    const CAR_CATALOG = [
+      {
+        id:'valkyrie', name:'Valkyrie Aero', color:0xff3b30,
+        desc:'Le Mans-inspired aero hypercar: razor nose, huge tunnels, planted at speed. Precise and fast on tarmac.',
+        stats:{Speed:10, Accel:9, Handling:8, Offroad:4},
+        spec:{ maxSpeed:92, accel:33, brake:36, steer:1.78, grip:1.02, suspension:0.82, mass:0.98, nosPower:26 }
+      },
+      {
+        id:'apex', name:'Apex LFA-R', color:0x62d4ff,
+        desc:'Sculpted super-coupe with balanced aero and a howling V8. Sharp turn-in, confident on mixed surfaces.',
+        stats:{Speed:9, Accel:8, Handling:8, Offroad:5},
+        spec:{ maxSpeed:82, accel:29, brake:34, steer:1.85, grip:1.0, suspension:0.92, mass:1.0, nosPower:22 }
+      },
+      {
+        id:'regera', name:'Regera GT', color:0xffa22a,
+        desc:'Wide-body grand tourer hypercar: brutal boost, stable stance, forgiving suspension for rough shoulders.',
+        stats:{Speed:9, Accel:10, Handling:7, Offroad:6},
+        spec:{ maxSpeed:88, accel:35, brake:33, steer:1.62, grip:0.96, suspension:1.05, mass:1.12, nosPower:28 }
+      }
+    ];
+    const PAINTS = [0xff3b30,0xffa22a,0xffd34a,0x62d4ff,0x7dff8a,0xf2f5f8,0x8a7dff,0x1f1f25];
+    const NEON_COLORS = [0x4df2ff,0x7dff6a,0xff4df0,0xffa63a,0xff4d6d,0x7a7dff];
+    const WHEEL_STYLES = [
+      { id:'sport', name:'Sport 5-spoke', color:0xd8dde3, rough:0.25, metal:0.8 },
+      { id:'offroad', name:'Offroad beadlock', color:0x8f98a1, rough:0.6, metal:0.5 },
+      { id:'blade', name:'Blade turbine', color:0x1f2328, rough:0.18, metal:0.9 }
+    ];
+    const SPOILER_STYLES = [
+      { id:'none', name:'None' },
+      { id:'lip', name:'Lip' },
+      { id:'gt', name:'GT Wing' }
+    ];
+
+    // -------------------- 3) Input --------------------
+    class Input {
+      constructor(){
+        this.keys = new Set();
+        this.down = new Set(); // edge-triggered
+        window.addEventListener('keydown', (e)=>{
+          const k = e.key.toLowerCase();
+          if(['arrowup','arrowdown','arrowleft','arrowright',' ','shift','w','a','s','d','c','l','r'].includes(k) || e.code==='Space') e.preventDefault();
+          if(!this.keys.has(k)) this.down.add(k);
+          this.keys.add(k);
+        });
+        window.addEventListener('keyup', (e)=> this.keys.delete(e.key.toLowerCase()));
+      }
+      is(k){ return this.keys.has(k); }
+      pressed(k){ const v=this.down.has(k); this.down.delete(k); return v; }
+      consumePressed(k){ return this.pressed(k); }
+      axis(neg, pos){ return (this.is(pos)?1:0) - (this.is(neg)?1:0); }
+      clearFrame(){ /* keep down set until consumed */ }
+    }
+
+    // -------------------- 4) Audio Engine (procedural) --------------------
+    class AudioEngine {
+      constructor(){
+        this.ctx = null; this.master = null; this.engineGain=null; this.engineOsc=null; this.engineOsc2=null; this.engineFilter=null;
+        this.noiseBuf=null; this.skidGain=null; this.skidSrc=null; this.skidFilter=null;
+        this.windGain=null; this.windSrc=null; this.windFilter=null;
+        this.ready=false; this.enabled=true;
+      }
+      async init(){
+        if(this.ready) return;
+        const AC = window.AudioContext || window.webkitAudioContext;
+        this.ctx = new AC();
+        this.master = this.ctx.createGain();
+        this.master.gain.value = 0.55;
+        this.master.connect(this.ctx.destination);
+
+        // Engine: two detuned saws through lowpass for a throaty rumble
+        this.engineGain = this.ctx.createGain(); this.engineGain.gain.value = 0.0;
+        this.engineFilter = this.ctx.createBiquadFilter(); this.engineFilter.type='lowpass'; this.engineFilter.frequency.value=420; this.engineFilter.Q.value=0.8;
+        this.engineOsc = this.ctx.createOscillator(); this.engineOsc.type='sawtooth';
+        this.engineOsc2 = this.ctx.createOscillator(); this.engineOsc2.type='square';
+        const g1=this.ctx.createGain(); g1.gain.value=0.6; const g2=this.ctx.createGain(); g2.gain.value=0.25;
+        this.engineOsc.connect(g1); this.engineOsc2.connect(g2); g1.connect(this.engineFilter); g2.connect(this.engineFilter);
+        this.engineFilter.connect(this.engineGain); this.engineGain.connect(this.master);
+        this.engineOsc.start(); this.engineOsc2.start();
+
+        // Noise buffer (for skid/wind/impacts)
+        const len = this.ctx.sampleRate * 2;
+        this.noiseBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+        const data = this.noiseBuf.getChannelData(0);
+        for(let i=0;i<len;i++) data[i] = Math.random()*2-1;
+
+        // Skid/gravel loop
+        this.skidSrc = this.ctx.createBufferSource(); this.skidSrc.buffer=this.noiseBuf; this.skidSrc.loop=true;
+        this.skidFilter = this.ctx.createBiquadFilter(); this.skidFilter.type='bandpass'; this.skidFilter.frequency.value=900; this.skidFilter.Q.value=0.7;
+        this.skidGain = this.ctx.createGain(); this.skidGain.gain.value=0.0;
+        this.skidSrc.connect(this.skidFilter); this.skidFilter.connect(this.skidGain); this.skidGain.connect(this.master); this.skidSrc.start();
+
+        // Wind loop
+        this.windSrc = this.ctx.createBufferSource(); this.windSrc.buffer=this.noiseBuf; this.windSrc.loop=true;
+        this.windFilter = this.ctx.createBiquadFilter(); this.windFilter.type='highpass'; this.windFilter.frequency.value=600;
+        this.windGain = this.ctx.createGain(); this.windGain.gain.value=0.0;
+        this.windSrc.connect(this.windFilter); this.windFilter.connect(this.windGain); this.windGain.connect(this.master); this.windSrc.start();
+
+        this.ready = true;
+      }
+      resume(){ if(this.ctx && this.ctx.state==='suspended') this.ctx.resume(); }
+      setEnabled(v){ this.enabled=v; if(this.master) this.master.gain.value = v?0.55:0.0; }
+
+      update(params){
+        if(!this.ready) return;
+        const { rpm, throttle, speed, slipping, offroad, nos, airborne } = params;
+        const now = this.ctx.currentTime;
+        // Engine pitch/level mapped to RPM (arcade-sim feel)
+        const freq = 55 + rpm * 140; // Hz
+        this.engineOsc.frequency.setTargetAtTime(freq, now, 0.06);
+        this.engineOsc2.frequency.setTargetAtTime(freq*2.01, now, 0.06);
+        this.engineFilter.frequency.setTargetAtTime(380 + rpm*1800 + throttle*500, now, 0.08);
+        const engVol = airborne ? 0.04 : (0.06 + rpm*0.16 + throttle*0.06);
+        this.engineGain.gain.setTargetAtTime(engVol, now, 0.08);
+
+        // Skid/gravel: louder when slipping/offroad
+        const skidTarget = clamp((slipping*0.8 + offroad*0.35) * (0.2 + Math.min(speed/40,1)*0.8), 0, 0.7);
+        this.skidGain.gain.setTargetAtTime(skidTarget, now, 0.06);
+        this.skidFilter.frequency.setTargetAtTime(offroad>0.5 ? 500 : 1100, now, 0.1);
+
+        // Wind with speed
+        this.windGain.gain.setTargetAtTime(clamp(speed/120,0,1)*0.12, now, 0.15);
+        this.windFilter.frequency.setTargetAtTime(500 + speed*12, now, 0.2);
+
+        // NOS whoosh (one-shot layer) - handled via trigger; keep subtle tone here
+      }
+
+      triggerShift(){
+        if(!this.ready) return;
+        const t=this.ctx.currentTime;
+        const o=this.ctx.createOscillator(); o.type='sine';
+        const g=this.ctx.createGain(); g.gain.setValueAtTime(0.001,t); g.gain.exponentialRampToValueAtTime(0.12,t+0.01); g.gain.exponentialRampToValueAtTime(0.001,t+0.18);
+        o.frequency.setValueAtTime(220,t); o.frequency.exponentialRampToValueAtTime(90,t+0.18);
+        o.connect(g); g.connect(this.master); o.start(t); o.stop(t+0.2);
+      }
+      triggerNos(){
+        if(!this.ready) return;
+        const t=this.ctx.currentTime;
+        // whoosh noise burst
+        const src=this.ctx.createBufferSource(); src.buffer=this.noiseBuf;
+        const f=this.ctx.createBiquadFilter(); f.type='highpass'; f.frequency.setValueAtTime(800,t); f.frequency.exponentialRampToValueAtTime(4000,t+0.35);
+        const g=this.ctx.createGain(); g.gain.setValueAtTime(0.001,t); g.gain.exponentialRampToValueAtTime(0.35,t+0.05); g.gain.exponentialRampToValueAtTime(0.001,t+0.6);
+        src.connect(f); f.connect(g); g.connect(this.master); src.start(t); src.stop(t+0.65);
+      }
+      triggerCollision(intensity=1){
+        if(!this.ready) return;
+        const t=this.ctx.currentTime;
+        const src=this.ctx.createBufferSource(); src.buffer=this.noiseBuf;
+        const f=this.ctx.createBiquadFilter(); f.type='lowpass'; f.frequency.setValueAtTime(500,t); f.frequency.exponentialRampToValueAtTime(80,t+0.25);
+        const g=this.ctx.createGain(); const v=clamp(0.15+intensity*0.35,0,0.8);
+        g.gain.setValueAtTime(0.001,t); g.gain.exponentialRampToValueAtTime(v,t+0.01); g.gain.exponentialRampToValueAtTime(0.001,t+0.35);
+        src.connect(f); f.connect(g); g.connect(this.master); src.start(t); src.stop(t+0.4);
+        // low thump
+        const o=this.ctx.createOscillator(); o.type='sine'; const g2=this.ctx.createGain();
+        g2.gain.setValueAtTime(0.001,t); g2.gain.exponentialRampToValueAtTime(v*0.8,t+0.01); g2.gain.exponentialRampToValueAtTime(0.001,t+0.3);
+        o.frequency.setValueAtTime(90,t); o.frequency.exponentialRampToValueAtTime(35,t+0.25);
+        o.connect(g2); g2.connect(this.master); o.start(t); o.stop(t+0.32);
+      }
+      triggerScreech(){
+        if(!this.ready) return;
+        const t=this.ctx.currentTime;
+        const src=this.ctx.createBufferSource(); src.buffer=this.noiseBuf;
+        const f=this.ctx.createBiquadFilter(); f.type='bandpass'; f.frequency.value=2200; f.Q.value=2;
+        const g=this.ctx.createGain(); g.gain.setValueAtTime(0.001,t); g.gain.exponentialRampToValueAtTime(0.12,t+0.02); g.gain.exponentialRampToValueAtTime(0.001,t+0.25);
+        src.connect(f); f.connect(g); g.connect(this.master); src.start(t); src.stop(t+0.28);
+      }
+    }
+
+    // -------------------- 5) Track Model --------------------
+    // The track is a closed loop defined by control points in XZ with elevation.
+    // We sample a smooth centerline, compute Frenet-like frame (tangent/normal),
+    // road width, banking, and expose helpers for height/closest-point queries.
+    class Track {
+      constructor(){
+        this.points = [];      // sampled centerline points {pos:Vector3, tangent, right, width, bank, len}
+        this.totalLength = 0;
+        this.segmentLength = 2.5; // sampling step in meters (affects smoothness & lookup cost)
+        this.roadHalfWidth = 9;
+        this.shoulder = 4.5;   // drivable shoulder before cliff/slide risk
+        this._build();
+      }
+      _build(){
+        // Control points: mountain pass + jungle valley loop
+        // y = elevation. Designed for climbs, descents, cliff exposures.
+        const cps = [
+          new THREE.Vector3(   0,  8,    0),
+          new THREE.Vector3( 120, 10,  -40),
+          new THREE.Vector3( 240, 18, -120),
+          new THREE.Vector3( 340, 35, -160),
+          new THREE.Vector3( 420, 55, -120),  // climb
+          new THREE.Vector3( 470, 72,  -20),
+          new THREE.Vector3( 460, 85,  100),  // ridge / cliff section
+          new THREE.Vector3( 400, 78,  200),
+          new THREE.Vector3( 300, 60,  260),
+          new THREE.Vector3( 180, 42,  300),  // descent
+          new THREE.Vector3(  60, 28,  320),
+          new THREE.Vector3( -80, 18,  300),
+          new THREE.Vector3(-200, 14,  240),
+          new THREE.Vector3(-300, 22,  160),  // jungle valley
+          new THREE.Vector3(-360, 28,   40),
+          new THREE.Vector3(-340, 20,  -80),
+          new THREE.Vector3(-260, 12, -160),
+          new THREE.Vector3(-140,  8, -140),
+          new THREE.Vector3( -60,  6,  -60),
+        ];
+        // Catmull-Rom closed curve for smooth path
+        const curve = new THREE.CatmullRomCurve3(cps, true, 'catmullrom', 0.35);
+        const totalSamples = 900; // high-res sampling for accurate lookup
+        const raw = [];
+        for(let i=0;i<totalSamples;i++){
+          const t = i/totalSamples;
+          const pos = curve.getPointAt(t);
+          const tangent = curve.getTangentAt(t).normalize();
+          raw.push({pos, tangent});
+        }
+        // Build frames with banking based on curvature
+        let accLen = 0;
+        for(let i=0;i<raw.length;i++){
+          const a = raw[i];
+          const b = raw[(i+1)%raw.length];
+          const segLen = a.pos.distanceTo(b.pos);
+          // Right vector from tangent (Y-up world)
+          const up = new THREE.Vector3(0,1,0);
+          const right = new THREE.Vector3().crossVectors(a.tangent, up).normalize();
+          // Curvature estimate for banking
+          const tPrev = raw[(i-1+raw.length)%raw.length].tangent;
+          const tNext = b.tangent;
+          const curvature = tPrev.clone().cross(tNext).y; // signed
+          // Width variation: narrower on ridge/cliff, wider in valley
+          const elev = a.pos.y;
+          const width = this.roadHalfWidth + (elev < 25 ? 2.0 : (elev > 65 ? -1.5 : 0));
+          // Bank angle (radians), clamped
+          const bank = clamp(curvature * 18, -0.28, 0.28);
+          this.points.push({
+            pos: a.pos.clone(),
+            tangent: a.tangent.clone(),
+            right,
+            width,
+            bank,
+            s: accLen
+          });
+          accLen += segLen;
+        }
+        this.totalLength = accLen;
+        // precompute cumulative
+      }
+
+      // Find closest centerline sample to a world position (coarse scan + local refine)
+      // For performance we do a stride scan then local min; track is ~few thousand meters so this is cheap enough.
+      closest(point){
+        let bestIdx = 0;
+        let bestDist = Infinity;
+        const pts = this.points;
+        const step = 4; // coarse stride
+        for(let i=0;i<pts.length;i+=step){
+          const d = pts[i].pos.distanceToSquared(point);
+          if(d < bestDist){ bestDist = d; bestIdx = i; }
+        }
+        // refine around best
+        let minD = Infinity, minI = bestIdx;
+        const range = 12;
+        for(let k=-range;k<=range;k++){
+          let i = (bestIdx + k + pts.length) % pts.length;
+          const d = pts[i].pos.distanceToSquared(point);
+          if(d < minD){ minD=d; minI=i; }
+        }
+        const p = pts[minI];
+        // Signed lateral offset (positive = right of travel direction)
+        const toPoint = new THREE.Vector3().subVectors(point, p.pos);
+        const lateral = toPoint.dot(p.right);
+        const vertical = toPoint.y; // rough
+        // Forward distance along tangent
+        const forward = toPoint.dot(p.tangent);
+        return { index:minI, sample:p, lateral, forward, dist:Math.sqrt(minD) };
+      }
+
+      // Sample by arc-length (wrap)
+      sampleAtS(s){
+        s = ((s % this.totalLength) + this.totalLength) % this.totalLength;
+        // binary search by s
+        const pts=this.points;
+        let lo=0, hi=pts.length-1;
+        while(lo<hi){
+          const mid=(lo+hi)>>1;
+          if(pts[mid].s < s) lo=mid+1; else hi=mid;
+        }
+        const i = lo % pts.length;
+        const i0 = (i-1+pts.length)%pts.length;
+        const a=pts[i0], b=pts[i];
+        const span = (b.s - a.s) || 1;
+        const t = clamp((s - a.s)/span,0,1);
+        return {
+          pos: a.pos.clone().lerp(b.pos,t),
+          tangent: a.tangent.clone().lerp(b.tangent,t).normalize(),
+          right: a.right.clone().lerp(b.right,t).normalize(),
+          width: lerp(a.width,b.width,t),
+          bank: lerp(a.bank,b.bank,t),
+          s
+        };
+      }
+
+      // Road surface height at a world xz, considering banking. Returns height and info.
+      surfaceInfo(x, z, yHint=0){
+        const probe = new THREE.Vector3(x, yHint, z);
+        const c = this.closest(probe);
+        const bankOffset = Math.sin(c.sample.bank) * c.lateral; // bank lowers/raises sides
+        const roadY = c.sample.pos.y - bankOffset;
+        const half = c.sample.width;
+        const shoulder = this.shoulder;
+        const absLat = Math.abs(c.lateral);
+        const onRoad = absLat <= half;
+        const onShoulder = !onRoad && absLat <= (half + shoulder);
+        // Beyond shoulder: terrain slopes down steeply toward gorge (the "fall off" zone)
+        // We compute a drop amount so the car actually falls.
+        let groundY = roadY;
+        let surface = 'road';
+        if(onRoad){ groundY = roadY; surface='road'; }
+        else if(onShoulder){
+          // gentle rough shoulder drop
+          const t = (absLat - half) / shoulder;
+          groundY = roadY - t * 1.2 - (n2(x*0.1,z*0.1)*0.3);
+          surface = 'shoulder';
+        } else {
+          // cliff/gorge: steep drop away from road
+          const t = (absLat - half - shoulder);
+          groundY = roadY - 1.2 - t * 1.8 - t*t*0.08;
+          surface = 'cliff';
+        }
+        return { groundY, roadY, lateral:c.lateral, absLat, onRoad, onShoulder, surface, sample:c.sample, index:c.index };
+      }
+    }
+
+    // -------------------- 6) Environment Build --------------------
+    class Environment {
+      constructor(scene, track){
+        this.scene = scene;
+        this.track = track;
+        this.props = [];
+        this.colliders = []; // {x,z,r,minY,maxY,type} for solid collision checks
+        this._buildSkyFogLights();
+        this._buildTerrain();
+        this._buildRoad();
+        this._buildCliffEdges();
+        this._buildFoliage();
+        this._buildProps();
+      }
+
+      _buildSkyFogLights(){
+        const scene = this.scene;
+        this.scene.background = new THREE.Color(0x9fc7e8);
+        // Exponential fog for depth/haze (jungle/mountain atmosphere)
+        this.scene.fog = new THREE.FogExp2(0xa9c8db, 0.00155);
+
+        // Hemisphere for ambient sky/ground bounce
+        const hemi = new THREE.HemisphereLight(0xcfe8ff, 0x445a33, 0.75);
+        this.scene.add(hemi);
+
+        // Sun (directional) with shadows
+        this.sun = new THREE.DirectionalLight(0xfff2d6, 1.25);
+        this.sun.position.set(220, 260, 120);
+        this.sun.castShadow = true;
+        this.sun.shadow.mapSize.set(2048, 2048);
+        const d = 420;
+        const cam = this.sun.shadow.camera;
+        cam.left=-d; cam.right=d; cam.top=d; cam.bottom=-d; cam.near=10; cam.far=900;
+        cam.updateProjectionMatrix();
+        this.sun.shadow.bias = -0.0005;
+        this.sun.shadow.normalBias = 0.02;
+        this.scene.add(this.sun);
+        this.scene.add(this.sun.target);
+
+        // Subtle back/rim light to shape cars
+        const rim = new THREE.DirectionalLight(0x9fc4ff, 0.35);
+        rim.position.set(-200, 120, -180);
+        this.scene.add(rim);
+
+        // A big "sky dome" gradient feel via a distant sphere
+        const skyGeo = new THREE.SphereGeometry(1200, 16, 12);
+        const skyMat = new THREE.MeshBasicMaterial({ color:0xb9d9f2, side:THREE.BackSide, fog:false });
+        const sky = new THREE.Mesh(skyGeo, skyMat);
+        this.scene.add(sky);
+      }
+
+      _buildTerrain(){
+        // Large terrain plane displaced by a height function.
+        // IMPORTANT: We carve the road corridor to match track elevation and
+        // create real drop-offs (gorges) near exposed cliff sections so the
+        // player can actually fall off.
+        const size = 1400;
+        const seg = 220; // resolution (balanced for perf)
+        const geo = new THREE.PlaneGeometry(size, size, seg, seg);
+        geo.rotateX(-Math.PI/2);
+        const pos = geo.attributes.position;
+        const colors = new Float32Array(pos.count * 3);
+        const col = new THREE.Color();
+
+        for(let i=0;i<pos.count;i++){
+          const x = pos.getX(i);
+          const z = pos.getZ(i);
+          // Base rolling hills
+          let y = 6
+            + Math.sin(x*0.008)*6 + Math.cos(z*0.008)*6
+            + Math.sin((x+z)*0.004)*10
+            + Math.sin(x*0.02 + 0.3)*2 + Math.cos(z*0.018 - 0.2)*2;
+
+          // Add a mountain mass near ridge area
+          const ridgeCx=420, ridgeCz=60;
+          const dr = Math.hypot(x-ridgeCx, z-ridgeCz);
+          y += Math.max(0, 55 - dr*0.12) * 0.6;
+
+          // Valley/jungle floor dip
+          const valleyCx=-260, valleyCz=160;
+          const dv = Math.hypot(x-valleyCx, z-valleyCz);
+          y -= Math.max(0, 30 - dv*0.08) * 0.3;
+
+          // Conform terrain near road, and create cliffs/gorges outside shoulders
+          const info = this.track.surfaceInfo(x, z, y);
+          const half = info.sample.width;
+          const shoulder = this.track.shoulder;
+          const absLat = Math.abs(info.lateral);
+          const roadY = info.roadY;
+          const blend = smoothstep(half+shoulder+2, half-2, absLat); // 1 on road, 0 far away
+          let targetY = y;
+          if(blend > 0){
+            // Near road: follow road height
+            targetY = lerp(y, roadY - 0.25, blend);
+          }
+          // Outside shoulder: carve a real drop on exposed sides so you can fall off
+          if(absLat > half + shoulder){
+            const t = absLat - (half + shoulder);
+            // Determine "exposed" cliff factor from elevation + local ridge location
+            const elevFactor = smoothstep(30, 75, roadY);
+            // also make some outer sides drop more based on which side faces away from mountain center
+            const radial = Math.hypot(x-100, z-40);
+            const outerBias = smoothstep(180, 520, radial);
+            const cliffiness = clamp(elevFactor*0.8 + outerBias*0.25, 0, 1);
+            // Gorge depth
+            const gorge = (8 + t*2.2 + t*t*0.06) * (0.25 + cliffiness*0.95);
+            const cliffY = roadY - 1.2 - gorge;
+            // Blend from shoulder to cliff
+            const cliffBlend = smoothstep(half+shoulder, half+shoulder+18, absLat);
+            targetY = lerp(targetY, cliffY, cliffBlend);
+            // keep some areas as slopes (not all sheer) for variety
+            if(cliffiness < 0.35) targetY = lerp(targetY, roadY - t*0.6 - 2, 0.5);
+          }
+          y = targetY;
+
+          pos.setY(i, y);
+
+          // Vertex color: grass/jungle vs rock based on slope/height
+          const slopeFactor = clamp(Math.abs(Math.sin(x*0.05)+Math.cos(z*0.05))*0.3, 0, 1);
+          const high = smoothstep(45, 90, y);
+          const low = 1-high;
+          // base green
+          let r=0.22, g=0.33, b=0.16;
+          // rocky high
+          r = lerp(r, 0.42, high*0.9);
+          g = lerp(g, 0.40, high*0.9);
+          b = lerp(b, 0.36, high*0.9);
+          // dirt near road
+          const roadNear = smoothstep(half+shoulder+10, half, absLat);
+          r = lerp(r, 0.35, roadNear*0.35);
+          g = lerp(g, 0.28, roadNear*0.35);
+          b = lerp(b, 0.20, roadNear*0.35);
+          // slight variation
+          const v = (n2(x*0.05,z*0.05)-0.5)*0.08;
+          col.setRGB(clamp(r+v,0,1), clamp(g+v,0,1), clamp(b+v*0.6,0,1));
+          colors[i*3]=col.r; colors[i*3+1]=col.g; colors[i*3+2]=col.b;
+        }
+        geo.setAttribute('color', new THREE.BufferAttribute(colors,3));
+        geo.computeVertexNormals();
+
+        const mat = new THREE.MeshStandardMaterial({ vertexColors:true, roughness:0.95, metalness:0.02, flatShading:false });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.receiveShadow = true;
+        mesh.castShadow = false;
+        this.scene.add(mesh);
+        this.terrain = mesh;
+      }
+
+      _buildRoad(){
+        // Build a ribbon mesh following the track centerline.
+        const pts = this.track.points;
+        const n = pts.length;
+        const verts = [];
+        const uvs = [];
+        const indices = [];
+        for(let i=0;i<=n;i++){
+          const p = pts[i % n];
+          const pNext = pts[(i+1)%n];
+          const half = p.width;
+          // Bank: tilt the road cross-section
+          const up = new THREE.Vector3(0,1,0);
+          const bankAxis = p.tangent.clone();
+          const right = p.right.clone().applyAxisAngle(bankAxis, p.bank);
+          const upBank = up.clone().applyAxisAngle(bankAxis, p.bank);
+          const leftPt = p.pos.clone().addScaledVector(right, -half).addScaledVector(upBank, 0.05);
+          const rightPt= p.pos.clone().addScaledVector(right,  half).addScaledVector(upBank, 0.05);
+          verts.push(leftPt.x,leftPt.y,leftPt.z, rightPt.x,rightPt.y,rightPt.z);
+          const v = (p.s / 18);
+          uvs.push(0,v, 1,v);
+        }
+        for(let i=0;i<n;i++){
+          const a=i*2, b=a+1, c=a+2, d=a+3;
+          indices.push(a,b,c, b,d,c);
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(verts,3));
+        geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs,2));
+        geo.setIndex(indices);
+        geo.computeVertexNormals();
+
+        // Asphalt texture via canvas
+        const tex = makeAsphaltTexture();
+        tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(1, 1);
+        const mat = new THREE.MeshStandardMaterial({ map:tex, roughness:0.92, metalness:0.05, side:THREE.FrontSide });
+        const road = new THREE.Mesh(geo, mat);
+        road.receiveShadow = true;
+        this.scene.add(road);
+        this.roadMesh = road;
+
+        // Shoulder strips (darker dirt) on both sides
+        this._buildShoulders();
+        // Center dashed line
+        this._buildCenterLine();
+      }
+
+      _buildShoulders(){
+        const pts=this.track.points; const n=pts.length;
+        const mk = (side=1)=>{
+          const verts=[], uvs=[], indices=[];
+          for(let i=0;i<=n;i++){
+            const p=pts[i%n];
+            const up=new THREE.Vector3(0,1,0);
+            const right=p.right.clone().applyAxisAngle(p.tangent, p.bank);
+            const upBank=up.clone().applyAxisAngle(p.tangent,p.bank);
+            const inner = p.pos.clone().addScaledVector(right, side*p.width).addScaledVector(upBank,0.03);
+            const outer = p.pos.clone().addScaledVector(right, side*(p.width+this.track.shoulder)).addScaledVector(upBank,-0.15);
+            verts.push(inner.x,inner.y,inner.z, outer.x,outer.y,outer.z);
+            const v=p.s/10; uvs.push(0,v,1,v);
+          }
+          for(let i=0;i<n;i++){ const a=i*2,b=a+1,c=a+2,d=a+3; indices.push(a,b,c,b,d,c); }
+          const g=new THREE.BufferGeometry();
+          g.setAttribute('position', new THREE.Float32BufferAttribute(verts,3));
+          g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs,2));
+          g.setIndex(indices); g.computeVertexNormals();
+          const m=new THREE.MeshStandardMaterial({color:0x5a4a3a, roughness:1, metalness:0.0});
+          const mesh=new THREE.Mesh(g,m); mesh.receiveShadow=true; this.scene.add(mesh);
+        };
+        mk(-1); mk(1);
+      }
+
+      _buildCenterLine(){
+        const pts=this.track.points; const n=pts.length;
+        const verts=[], indices=[];
+        for(let i=0;i<=n;i++){
+          const p=pts[i%n];
+          const up=new THREE.Vector3(0,1,0);
+          const right=p.right.clone().applyAxisAngle(p.tangent,p.bank);
+          const upBank=up.clone().applyAxisAngle(p.tangent,p.bank);
+          // dashed: skip some segments
+          const dash = Math.floor(p.s/6)%2===0;
+          const w = dash ? 0.18 : 0.0;
+          const a=p.pos.clone().addScaledVector(right,-w).addScaledVector(upBank,0.07);
+          const b=p.pos.clone().addScaledVector(right, w).addScaledVector(upBank,0.07);
+          verts.push(a.x,a.y,a.z,b.x,b.y,b.z);
+        }
+        for(let i=0;i<n;i++){ const a=i*2,b=a+1,c=a+2,d=a+3; indices.push(a,b,c,b,d,c); }
+        const g=new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(verts,3));
+        g.setIndex(indices); g.computeVertexNormals();
+        const m=new THREE.MeshBasicMaterial({color:0xf2e6b6});
+        const mesh=new THREE.Mesh(g,m); mesh.renderOrder=2; this.scene.add(mesh);
+      }
+
+      _buildCliffEdges(){
+        // Add rock strips along some exposed cliff segments.
+        // These are SOLID colliders (boulders/rock wall chunks) so the car doesn't clip through.
+        const pts=this.track.points;
+        const rockGeo = new THREE.BoxGeometry(2.2, 1.4, 2.2);
+        const rockMat = new THREE.MeshStandardMaterial({color:0x6b6a66, roughness:0.95, metalness:0.02});
+        const count = 260;
+        const inst = new THREE.InstancedMesh(rockGeo, rockMat, count);
+        inst.castShadow=true; inst.receiveShadow=true;
+        const dummy=new THREE.Object3D();
+        let placed=0;
+        for(let i=0;i<pts.length && placed<count;i+=6){
+          const p=pts[i];
+          // only on higher / exposed areas
+          if(p.pos.y < 35 && Math.random() < 0.6) continue;
+          // place on outer side of curve (approx by bank)
+          const side = p.bank > 0 ? -1 : 1;
+          const dist = p.width + this.track.shoulder + 1.2 + Math.random()*1.5;
+          const pos = p.pos.clone().addScaledVector(p.right, side*dist);
+          const infoY = this.track.surfaceInfo(pos.x, pos.z, p.pos.y).groundY;
+          pos.y = infoY + 0.4;
+          dummy.position.copy(pos);
+          dummy.rotation.set(rand(-0.2,0.2), rand(0,TAU), rand(-0.2,0.2));
+          const s = rand(0.7,1.8);
+          dummy.scale.set(s, rand(0.5,1.4)*s, s);
+          dummy.updateMatrix();
+          inst.setMatrixAt(placed++, dummy.matrix);
+          // Solid collider (keeps gorge side open where no rock is placed)
+          this.colliders.push({x:pos.x, z:pos.z, r:1.15*s, minY:infoY-0.2, maxY:infoY+2.0*s, type:'rock'});
+        }
+        inst.count = placed;
+        this.scene.add(inst);
+      }
+
+      _buildFoliage(){
+        // Instanced trees and rocks for performance.
+        // Two tree types: pine (alpine) and broadleaf (jungle).
+        const treeCount = 900;
+        const pineCount = 500;
+        const rockCount = 450;
+
+        // Broadleaf tree: cylinder trunk + sphere canopy
+        const trunkGeo = new THREE.CylinderGeometry(0.35,0.55,3.2,6);
+        trunkGeo.translate(0,1.6,0);
+        const canopyGeo = new THREE.IcosahedronGeometry(2.2,0);
+        canopyGeo.translate(0,4.4,0);
+        // Merge into one geometry via BufferGeometryUtils not imported; instead use two instanced meshes per type.
+        const trunkMat = new THREE.MeshStandardMaterial({color:0x6a4a2f, roughness:1});
+        const canopyMat = new THREE.MeshStandardMaterial({color:0x2f6a2f, roughness:1});
+        const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, treeCount);
+        const canopies = new THREE.InstancedMesh(canopyGeo, canopyMat, treeCount);
+        trunks.castShadow=true; trunks.receiveShadow=true;
+        canopies.castShadow=true; canopies.receiveShadow=true;
+
+        // Pine: cone + trunk
+        const pineTrunkGeo = new THREE.CylinderGeometry(0.25,0.4,2.6,6);
+        pineTrunkGeo.translate(0,1.3,0);
+        const pineConeGeo = new THREE.ConeGeometry(1.8,5.5,7);
+        pineConeGeo.translate(0,4.2,0);
+        const pineTrunkMat = new THREE.MeshStandardMaterial({color:0x5a3f2a, roughness:1});
+        const pineMat = new THREE.MeshStandardMaterial({color:0x1f5a35, roughness:1});
+        const pineTrunks = new THREE.InstancedMesh(pineTrunkGeo, pineTrunkMat, pineCount);
+        const pines = new THREE.InstancedMesh(pineConeGeo, pineMat, pineCount);
+        pineTrunks.castShadow=true; pineTrunks.receiveShadow=true;
+        pines.castShadow=true; pines.receiveShadow=true;
+
+        // Rocks
+        const rockGeo = new THREE.DodecahedronGeometry(1.2,0);
+        const rockMat = new THREE.MeshStandardMaterial({color:0x6e6f72, roughness:0.95});
+        const rocks = new THREE.InstancedMesh(rockGeo, rockMat, rockCount);
+        rocks.castShadow=true; rocks.receiveShadow=true;
+
+        const dummy = new THREE.Object3D();
+        const place = (inst, inst2, count, filterFn, scaleFn) => {
+          let placed=0, attempts=0;
+          while(placed<count && attempts<count*12){
+            attempts++;
+            const x = rand(-650, 650);
+            const z = rand(-650, 650);
+            const info = this.track.surfaceInfo(x,z,0);
+            if(!filterFn(info, x, z)) continue;
+            const y = info.groundY;
+            // avoid placing on road/shoulder
+            if(info.absLat < info.sample.width + this.track.shoulder + 2.5) continue;
+            // avoid deep gorge
+            if(y < info.roadY - 18) continue;
+            dummy.position.set(x,y, z);
+            dummy.rotation.set(0, rand(0,TAU), 0);
+            const s = scaleFn(info, x, z);
+            dummy.scale.set(s, s*(0.85+Math.random()*0.3), s);
+            dummy.updateMatrix();
+            inst.setMatrixAt(placed, dummy.matrix);
+            if(inst2) inst2.setMatrixAt(placed, dummy.matrix);
+            placed++;
+          }
+          inst.count = placed;
+          if(inst2) inst2.count = placed;
+        };
+
+        // Jungle/broadleaf in lower elevations
+        place(trunks, canopies, treeCount,
+          (info)=> info.sample.pos.y < 55,
+          (info)=> rand(0.8,1.6) * (info.sample.pos.y < 25 ? 1.2 : 0.9)
+        );
+        // Pines in higher elevations
+        place(pineTrunks, pines, pineCount,
+          (info)=> info.sample.pos.y > 25,
+          (info)=> rand(0.8,1.5) * (info.sample.pos.y > 60 ? 1.1 : 0.9)
+        );
+        // Rocks scattered
+        place(rocks, null, rockCount,
+          (info)=> true,
+          (info)=> rand(0.5,2.2)
+        );
+
+        // Register solid colliders for placed trees/rocks (trunk/boulder radius).
+        // This keeps scenery solid while leaving road/shoulder/gorge gaps passable.
+        const registerColliders = (inst, radiusScale, type, maxCount=220) => {
+          const m = new THREE.Matrix4(); const p = new THREE.Vector3(); const q = new THREE.Quaternion(); const sc = new THREE.Vector3();
+          const n = Math.min(inst.count, maxCount);
+          const stride = Math.max(1, Math.floor(inst.count / n));
+          for(let i=0;i<inst.count && this.colliders.length < 2200; i+=stride){
+            inst.getMatrixAt(i, m); m.decompose(p,q,sc);
+            if(p.y < -1000) continue;
+            const r = Math.max(0.5, ((sc.x+sc.z)*0.5) * radiusScale);
+            this.colliders.push({x:p.x, z:p.z, r, minY:p.y-0.2, maxY:p.y + 4.5*sc.y, type});
+          }
+        };
+        registerColliders(trunks, 0.55, 'tree', 260);
+        registerColliders(pineTrunks, 0.5, 'tree', 180);
+        registerColliders(rocks, 1.0, 'rock', 160);
+
+        this.scene.add(trunks); this.scene.add(canopies);
+        this.scene.add(pineTrunks); this.scene.add(pines);
+        this.scene.add(rocks);
+      }
+
+      _buildProps(){
+        // Guardrails only in select cliff zones (not continuous walls).
+        // Also add start banner and a few roadside signs.
+        const pts=this.track.points;
+        const railMat = new THREE.MeshStandardMaterial({color:0xc8ccd2, roughness:0.4, metalness:0.7});
+        const postMat = new THREE.MeshStandardMaterial({color:0x8a8f96, roughness:0.6, metalness:0.4});
+        const railGeo = new THREE.BoxGeometry(0.3, 0.6, 4.2);
+        const postGeo = new THREE.CylinderGeometry(0.12,0.12,1.2,6);
+
+        // Collect transforms for guardrail segments in risky zones
+        const transforms = [];
+        for(let i=0;i<pts.length;i+=5){
+          const p=pts[i];
+          // risky: high elevation and on outside of curve
+          const risky = p.pos.y > 50 && Math.abs(p.bank) > 0.05;
+          if(!risky) continue;
+          const side = p.bank > 0 ? 1 : -1; // outside edge
+          const offset = p.width + 0.8;
+          const pos = p.pos.clone().addScaledVector(p.right, side*offset);
+          // lift to road height
+          const info = this.track.surfaceInfo(pos.x,pos.z,p.pos.y);
+          pos.y = info.roadY + 0.6;
+          const yaw = Math.atan2(p.tangent.x, p.tangent.z);
+          transforms.push({pos, yaw});
+          // Solid guardrail collider (small radius; blocks clipping through rail)
+          this.colliders.push({x:pos.x, z:pos.z, r:0.9, minY:info.roadY-0.2, maxY:info.roadY+1.4, type:'rail'});
+        }
+        const count = transforms.length;
+        if(count>0){
+          const rails = new THREE.InstancedMesh(railGeo, railMat, count);
+          const posts = new THREE.InstancedMesh(postGeo, postMat, count);
+          rails.castShadow=true; rails.receiveShadow=true;
+          posts.castShadow=true; posts.receiveShadow=true;
+          const dummy=new THREE.Object3D();
+          for(let i=0;i<count;i++){
+            const t=transforms[i];
+            dummy.position.copy(t.pos); dummy.rotation.set(0,t.yaw,0); dummy.scale.set(1,1,1);
+            dummy.updateMatrix(); rails.setMatrixAt(i,dummy.matrix);
+            dummy.position.set(t.pos.x, t.pos.y-0.5, t.pos.z); dummy.scale.set(1,1,1);
+            dummy.updateMatrix(); posts.setMatrixAt(i,dummy.matrix);
+          }
+          this.scene.add(rails); this.scene.add(posts);
+        }
+
+        // Start/finish banner
+        const s = this.track.sampleAtS(5);
+        const banner = makeBanner();
+        banner.position.copy(s.pos).add(new THREE.Vector3(0,5.5,0));
+        banner.rotation.y = Math.atan2(s.tangent.x, s.tangent.z);
+        this.scene.add(banner);
+
+        // A few simple signs
+        for(let k=0;k<6;k++){
+          const ss = this.track.sampleAtS(this.track.totalLength * (k/6) + 80);
+          const side = (k%2===0)?1:-1;
+          const sign = makeSign(k%2===0 ? 'CLIFF' : 'JUNGLE');
+          sign.position.copy(ss.pos).addScaledVector(ss.right, side*(ss.width+3.5));
+          sign.position.y = this.track.surfaceInfo(sign.position.x, sign.position.z, ss.pos.y).groundY;
+          sign.rotation.y = Math.atan2(ss.tangent.x, ss.tangent.z) + (side>0?Math.PI:0);
+          this.scene.add(sign);
+        }
+      }
+    }
+
+    function makeAsphaltTexture(){
+      const c = document.createElement('canvas');
+      c.width=256; c.height=256;
+      const g = c.getContext('2d');
+      // base
+      g.fillStyle='#3a3d42'; g.fillRect(0,0,256,256);
+      // noise speckles
+      for(let i=0;i<5000;i++){
+        const v = 45 + Math.floor(Math.random()*35);
+        g.fillStyle = `rgb(${v},${v},${v+2})`;
+        g.fillRect(Math.random()*256, Math.random()*256, 1, 1);
+      }
+      // subtle streaks
+      g.strokeStyle='rgba(255,255,255,0.04)';
+      for(let i=0;i<40;i++){
+        g.beginPath(); g.moveTo(Math.random()*256,0); g.lineTo(Math.random()*256,256); g.stroke();
+      }
+      // faint edge wear
+      g.fillStyle='rgba(90,70,50,0.18)';
+      g.fillRect(0,0,18,256); g.fillRect(238,0,18,256);
+      const tex = new THREE.CanvasTexture(c);
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    function makeBanner(){
+      const group = new THREE.Group();
+      const poleMat = new THREE.MeshStandardMaterial({color:0xbfc6cf, roughness:0.4, metalness:0.7});
+      const poleGeo = new THREE.CylinderGeometry(0.18,0.18,6,8);
+      const p1=new THREE.Mesh(poleGeo,poleMat); p1.position.set(-10,0,0); p1.castShadow=true;
+      const p2=new THREE.Mesh(poleGeo,poleMat); p2.position.set( 10,0,0); p2.castShadow=true;
+      group.add(p1,p2);
+      // banner cloth
+      const canvas=document.createElement('canvas'); canvas.width=512; canvas.height=128;
+      const g=canvas.getContext('2d');
+      g.fillStyle='#121a22'; g.fillRect(0,0,512,128);
+      g.strokeStyle='#ffb340'; g.lineWidth=10; g.strokeRect(10,10,492,108);
+      g.fillStyle='#f2f6fa'; g.font='bold 52px Arial'; g.textAlign='center'; g.textBaseline='middle';
+      g.fillText('RIDGE RUSH',256,54);
+      g.fillStyle='#ffb340'; g.font='bold 20px Arial'; g.fillText('MOUNTAIN  ?  JUNGLE  ?  OFF-ROAD',256,96);
+      const tex=new THREE.CanvasTexture(canvas);
+      const cloth=new THREE.Mesh(new THREE.PlaneGeometry(20,3.8), new THREE.MeshStandardMaterial({map:tex, side:THREE.DoubleSide, roughness:0.8}));
+      cloth.position.y=1.3; cloth.castShadow=true;
+      group.add(cloth);
+      return group;
+    }
+
+    function makeSign(text){
+      const group=new THREE.Group();
+      const post=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.1,2.4,6), new THREE.MeshStandardMaterial({color:0x8a8f96, roughness:0.7, metalness:0.3}));
+      post.position.y=1.2; post.castShadow=true; group.add(post);
+      const c=document.createElement('canvas'); c.width=256; c.height=128;
+      const g=c.getContext('2d'); g.fillStyle='#f2b23a'; g.fillRect(0,0,256,128);
+      g.strokeStyle='#1a1a1a'; g.lineWidth=10; g.strokeRect(8,8,240,112);
+      g.fillStyle='#1a1a1a'; g.font='bold 44px Arial'; g.textAlign='center'; g.textBaseline='middle';
+      g.fillText(text,128,64);
+      const board=new THREE.Mesh(new THREE.BoxGeometry(1.6,0.8,0.08), new THREE.MeshStandardMaterial({map:new THREE.CanvasTexture(c), roughness:0.7}));
+      board.position.set(0,2.1,0); board.castShadow=true; group.add(board);
+      return group;
+    }
+
+    // -------------------- 7) Car Factory + Physics --------------------
+    class Car {
+      constructor(def, options){
+        this.def = def;
+        this.spec = {...def.spec};
+        this.options = options; // {paint, neon, neonColor, wheel, spoiler}
+        this.group = new THREE.Group();
+        this.buildMesh();
+        this.resetPose();
+        // Physics state
+        this.speed = 0;          // signed forward speed (m/s), +forward
+        this.heading = 0;        // yaw radians
+        this.velY = 0;           // vertical velocity
+        this.onGround = true;
+        this.groundedFrames = 0;
+        this.airborneTime = 0;
+        this.steerAngle = 0;
+        this.rpm = 0;
+        this.gear = 1;
+        this.nos = 1;            // 0..1
+        this.nosActive = false;
+        this.damage = 0;         // 0..1
+        this.health = 1;         // 1..0
+        this.slipAmount = 0;     // 0..1
+        this.surface = 'road';
+        this.offroad = 0;
+        this.lastCollisionT = 0;
+        // visual suspension
+        this.bodyPitch = 0;
+        this.bodyRoll = 0;
+        this.bodyYawVel = 0;
+        // smoke
+        this.smokeTimer = 0;
+        // fall state
+        this.fallen = false;
+        this.fallTimer = 0;
+        this.gearLabel = 'N';
+        this.headlightsOn = false;
+      }
+
+      resetPose(pos=null, heading=0){
+        const p = pos || new THREE.Vector3(0,10,0);
+        this.group.position.copy(p);
+        this.heading = heading;
+        this.group.rotation.set(0, heading, 0);
+        this.speed = 0; this.velY = 0; this.onGround=true; this.groundedFrames=0; this.airborneTime=0;
+        this.steerAngle=0; this.rpm=0; this.gear=1; this.nos=1; this.nosActive=false;
+        this.damage = clamp(this.damage,0,1); // keep damage on reset? we'll keep some for realism; full repair on garage restart
+        this.slipAmount=0; this.surface='road'; this.offroad=0; this.bodyPitch=0; this.bodyRoll=0; this.bodyYawVel=0;
+        this.fallen=false; this.fallTimer=0;
+      }
+      fullRepair(){ this.damage=0; this.health=1; this.smokeTimer=0; }
+
+      buildMesh(){
+        // Clear
+        while(this.group.children.length) this.group.remove(this.group.children[0]);
+        const opt = this.options;
+        const paint = new THREE.Color(opt.paint);
+        const bodyMat = new THREE.MeshPhysicalMaterial({color:paint, metalness:0.55, roughness:0.22, clearcoat:0.85, clearcoatRoughness:0.08});
+        const accentMat = new THREE.MeshPhysicalMaterial({color:paint.clone().multiplyScalar(0.35), metalness:0.4, roughness:0.35, clearcoat:0.3});
+        const darkMat = new THREE.MeshStandardMaterial({color:0x15181c, roughness:0.65, metalness:0.25});
+        const carbonMat = new THREE.MeshStandardMaterial({color:0x1c1f24, roughness:0.45, metalness:0.35});
+        const glassMat = new THREE.MeshPhysicalMaterial({color:0x7fc5ea, metalness:0.05, roughness:0.03, transparent:true, opacity:0.42, transmission:0.05});
+        const glowMat = new THREE.MeshStandardMaterial({color:0xffffff, emissive:0xfff2c0, emissiveIntensity:1.4});
+        const redMat = new THREE.MeshStandardMaterial({color:0xff2a2a, emissive:0xff1a1a, emissiveIntensity:1.0});
+        const brakeMat = new THREE.MeshStandardMaterial({color:0xd6452a, roughness:0.35, metalness:0.4});
+
+        this.body = new THREE.Group();
+        this.group.add(this.body);
+
+        // Distinct sculpted proportions per preset
+        const id = this.def.id;
+        const L = id==='regera' ? 4.75 : (id==='valkyrie' ? 4.65 : 4.45);
+        const W = id==='regera' ? 2.12 : (id==='valkyrie' ? 2.08 : 1.98);
+        const H = id==='regera' ? 1.08 : (id==='valkyrie' ? 1.02 : 1.05);
+        const ride = 0.38;
+        const wheelR = 0.40;
+        const wheelW = 0.34;
+
+        const mk = (geo, mat, x=0,y=0,z=0, rx=0,ry=0,rz=0, sx=1,sy=1,sz=1) => {
+          const m = new THREE.Mesh(geo, mat);
+          m.position.set(x,y,z); m.rotation.set(rx,ry,rz); m.scale.set(sx,sy,sz);
+          m.castShadow=true; m.receiveShadow=true; this.body.add(m); return m;
+        };
+
+        // --- Sculpted body shell (curved extruded side profile) ---
+        const profile = new THREE.Shape();
+        // lower silhouette from rear to front (side view, z is length axis in world but we build in XY then rotate)
+        profile.moveTo(-L*0.52, ride*0.55);
+        profile.lineTo(-L*0.50, ride*0.22); // rear diffuser bottom
+        profile.quadraticCurveTo(-L*0.35, ride*0.12, -L*0.10, ride*0.12); // underbody
+        profile.quadraticCurveTo(L*0.18, ride*0.10, L*0.46, ride*0.18);  // front undertray
+        profile.quadraticCurveTo(L*0.54, ride*0.26, L*0.56, ride*0.42);  // nose
+        profile.quadraticCurveTo(L*0.54, ride*0.52, L*0.40, ride*0.56);  // hood front
+        profile.quadraticCurveTo(L*0.18, ride*0.62, L*0.05, ride*0.72);  // hood/windshield base
+        profile.quadraticCurveTo(-L*0.05, ride+H*0.92, -L*0.18, ride+H*0.88); // canopy top
+        profile.quadraticCurveTo(-L*0.34, ride+H*0.72, -L*0.46, ride+H*0.52); // rear deck
+        profile.quadraticCurveTo(-L*0.54, ride+H*0.38, -L*0.52, ride*0.55); // tail
+        const bodyGeo = new THREE.ExtrudeGeometry(profile, {depth: W*0.86, bevelEnabled:true, bevelThickness:0.08, bevelSize:0.08, bevelSegments:2, curveSegments:24});
+        bodyGeo.translate(0,0,-W*0.43);
+        bodyGeo.rotateY(Math.PI/2); // align length to +Z
+        bodyGeo.computeVertexNormals();
+        const bodyShell = new THREE.Mesh(bodyGeo, bodyMat);
+        bodyShell.castShadow=true; bodyShell.receiveShadow=true;
+        this.body.add(bodyShell);
+
+        // --- Flared wheel arches / fenders ---
+        const archGeo = new THREE.TorusGeometry(wheelR*1.18, 0.16, 10, 20, Math.PI);
+        [-1,1].forEach(side=>{
+          const fa = new THREE.Mesh(archGeo, bodyMat);
+          fa.position.set(side*W*0.46, wheelR*0.95, L*0.30);
+          fa.rotation.set(0, Math.PI/2, 0);
+          fa.castShadow=true; this.body.add(fa);
+          const ra = new THREE.Mesh(archGeo, bodyMat);
+          ra.position.set(side*W*0.47, wheelR*0.98, -L*0.30);
+          ra.rotation.set(0, Math.PI/2, 0);
+          ra.castShadow=true; this.body.add(ra);
+          // side skirts
+          mk(new THREE.BoxGeometry(0.08, 0.16, L*0.46), carbonMat, side*W*0.49, ride*0.28, 0);
+        });
+
+        // --- Teardrop glass canopy ---
+        const canopyShape = new THREE.Shape();
+        canopyShape.moveTo(-L*0.16, 0);
+        canopyShape.quadraticCurveTo(-L*0.02, H*0.42, L*0.16, H*0.18);
+        canopyShape.quadraticCurveTo(L*0.24, H*0.06, L*0.20, 0);
+        canopyShape.closePath();
+        const canopyGeo = new THREE.ExtrudeGeometry(canopyShape, {depth: W*0.62, bevelEnabled:true, bevelThickness:0.05, bevelSize:0.05, bevelSegments:2, curveSegments:20});
+        canopyGeo.translate(0,0,-W*0.31);
+        canopyGeo.rotateY(Math.PI/2);
+        const canopy = new THREE.Mesh(canopyGeo, glassMat);
+        canopy.position.set(0, ride*0.72, -L*0.02);
+        canopy.castShadow=true; this.body.add(canopy);
+
+        // --- Side air intakes ---
+        [-1,1].forEach(side=>{
+          const intake = mk(new THREE.BoxGeometry(0.18, 0.28, 0.85), darkMat, side*W*0.44, ride*0.55, -L*0.02);
+          intake.rotation.z = side*-0.18;
+          const scoop = mk(new THREE.BoxGeometry(0.12, 0.18, 0.55), carbonMat, side*W*0.46, ride*0.62, -L*0.05);
+          scoop.rotation.z = side*-0.25;
+        });
+
+        // --- Front splitter / aero lip ---
+        mk(new THREE.BoxGeometry(W*0.96, 0.06, 0.55), carbonMat, 0, ride*0.18, L*0.52);
+        mk(new THREE.BoxGeometry(W*0.55, 0.05, 0.35), carbonMat, 0, ride*0.14, L*0.56);
+
+        // --- Rear diffuser ---
+        mk(new THREE.BoxGeometry(W*0.82, 0.14, 0.55), carbonMat, 0, ride*0.20, -L*0.50);
+        for(let i=-2;i<=2;i++) mk(new THREE.BoxGeometry(0.05, 0.16, 0.45), darkMat, i*W*0.14, ride*0.22, -L*0.52);
+
+        // --- Headlights (sleek) ---
+        [-1,1].forEach(side=>{
+          const hl = mk(new THREE.BoxGeometry(0.55, 0.10, 0.10), glowMat, side*W*0.26, ride*0.52, L*0.54);
+          hl.rotation.z = side*0.18;
+          // headlight housing
+          mk(new THREE.BoxGeometry(0.62, 0.14, 0.06), darkMat, side*W*0.26, ride*0.50, L*0.52);
+        });
+
+        // --- Taillights (full-width strip + pods) ---
+        mk(new THREE.BoxGeometry(W*0.72, 0.08, 0.06), redMat, 0, ride*0.62, -L*0.54);
+        [-1,1].forEach(side=>{
+          mk(new THREE.CylinderGeometry(0.09,0.09,0.05,12), redMat, side*W*0.34, ride*0.56, -L*0.53, Math.PI/2,0,0);
+        });
+
+        // --- Exhausts ---
+        const exGeo = new THREE.CylinderGeometry(0.07,0.09,0.22,10);
+        if(id==='valkyrie'){
+          [[-0.22,-L*0.55],[0.22,-L*0.55]].forEach(([x,z])=> mk(exGeo, darkMat, x, ride*0.28, z, Math.PI/2,0,0));
+        } else if(id==='regera'){
+          [[-0.28,-L*0.54],[0,-L*0.55],[0.28,-L*0.54]].forEach(([x,z])=> mk(exGeo, darkMat, x, ride*0.30, z, Math.PI/2,0,0));
+        } else {
+          [[-0.32,-L*0.54],[-0.16,-L*0.55],[0.16,-L*0.55],[0.32,-L*0.54]].forEach(([x,z])=> mk(exGeo, darkMat, x, ride*0.28, z, Math.PI/2,0,0));
+        }
+
+        // --- Roof scoop / aero detail per preset ---
+        if(id==='valkyrie'){
+          mk(new THREE.BoxGeometry(0.55, 0.10, 0.9), carbonMat, 0, ride+H*0.92, -L*0.08);
+        } else if(id==='regera'){
+          mk(new THREE.BoxGeometry(W*0.35, 0.06, 1.1), accentMat, 0, ride+H*0.78, -L*0.10);
+        } else {
+          mk(new THREE.BoxGeometry(0.7, 0.06, 0.7), carbonMat, 0, ride*0.72, L*0.18);
+        }
+
+        // --- Spoiler (toggleable) ---
+        this.spoilerGroup = new THREE.Group();
+        this.spoilerGroup.position.set(0, ride + H*0.80, -L*0.42);
+        this.body.add(this.spoilerGroup);
+        this._buildSpoiler(opt.spoiler, W, carbonMat);
+
+        // --- Wheels (rotating spoked rims + brake calipers) ---
+        this.wheels = [];
+        const wheelDef = WHEEL_STYLES.find(w=>w.id===opt.wheel) || WHEEL_STYLES[0];
+        const tireMat = new THREE.MeshStandardMaterial({color:0x17181a, roughness:0.95, metalness:0.05});
+        const rimMat = new THREE.MeshStandardMaterial({color:wheelDef.color, roughness:wheelDef.rough, metalness:wheelDef.metal});
+        const tireGeo = new THREE.CylinderGeometry(wheelR, wheelR, wheelW, 22);
+        tireGeo.rotateZ(Math.PI/2);
+        const rimFaceGeo = new THREE.CylinderGeometry(wheelR*0.66, wheelR*0.66, wheelW*0.55, 18);
+        rimFaceGeo.rotateZ(Math.PI/2);
+        const hubGeo = new THREE.CylinderGeometry(wheelR*0.18, wheelR*0.18, wheelW+0.04, 12);
+        hubGeo.rotateZ(Math.PI/2);
+        const spokeGeo = new THREE.BoxGeometry(wheelW*0.45, wheelR*0.14, wheelR*0.92);
+        const caliperGeo = new THREE.BoxGeometry(wheelW*0.35, 0.18, 0.34);
+        const rotorGeo = new THREE.CylinderGeometry(wheelR*0.56, wheelR*0.56, wheelW*0.18, 16);
+        rotorGeo.rotateZ(Math.PI/2);
+        const positions = [
+          [ W*0.52, wheelR,  L*0.31],
+          [-W*0.52, wheelR,  L*0.31],
+          [ W*0.52, wheelR, -L*0.31],
+          [-W*0.52, wheelR, -L*0.31],
+        ];
+        positions.forEach((p, idx)=>{
+          const g = new THREE.Group(); // steering yaw (front)
+          g.position.set(p[0], p[1], p[2]);
+          const spin = new THREE.Group(); // rolling
+          g.add(spin);
+
+          const tire = new THREE.Mesh(tireGeo, tireMat); tire.castShadow=true; tire.receiveShadow=true; spin.add(tire);
+          const rim = new THREE.Mesh(rimFaceGeo, rimMat); spin.add(rim);
+          const hub = new THREE.Mesh(hubGeo, rimMat); spin.add(hub);
+          // 5 spokes
+          for(let s=0;s<5;s++){
+            const spoke = new THREE.Mesh(spokeGeo, rimMat);
+            spoke.rotation.x = (s/5) * Math.PI;
+            spin.add(spoke);
+          }
+          // brake rotor + caliper (caliper stays with steering group, not spinning rotor)
+          const rotor = new THREE.Mesh(rotorGeo, new THREE.MeshStandardMaterial({color:0x9aa0a8, roughness:0.35, metalness:0.75}));
+          spin.add(rotor);
+          const caliper = new THREE.Mesh(caliperGeo, brakeMat);
+          caliper.position.set(0, wheelR*0.32, 0);
+          g.add(caliper);
+
+          this.body.add(g);
+          this.wheels.push({group:g, spin, radius:wheelR, front: idx<2});
+        });
+
+        // Underglow
+        this.underglow = new THREE.PointLight(opt.neonColor, opt.neon?2.4:0, 11, 2);
+        this.underglow.position.set(0, 0.25, 0);
+        this.group.add(this.underglow);
+        const glowPlane = new THREE.Mesh(
+          new THREE.CircleGeometry(1.9, 24),
+          new THREE.MeshBasicMaterial({color:opt.neonColor, transparent:true, opacity:opt.neon?0.18:0, depthWrite:false})
+        );
+        glowPlane.rotation.x = -Math.PI/2;
+        glowPlane.position.y = 0.05;
+        this.group.add(glowPlane);
+        this.glowPlane = glowPlane;
+
+        // Headlight spotlights (for night/headlight toggle)
+        this.headlights = [];
+        [-W*0.28, W*0.28].forEach(x=>{
+          const spot = new THREE.SpotLight(0xfff6d8, 0, 95, Math.PI/5, 0.45, 1);
+          spot.position.set(x, ride+0.55, L*0.5);
+          spot.target.position.set(x, 0, L*0.5 + 22);
+          spot.castShadow = false; // performance
+          this.group.add(spot); this.group.add(spot.target);
+          this.headlights.push(spot);
+        });
+
+        // store dims for physics/camera
+        this.dim = {L,W,H,ride, wheelR};
+      }
+
+      _buildSpoiler(style, W, mat){
+        while(this.spoilerGroup.children.length) this.spoilerGroup.remove(this.spoilerGroup.children[0]);
+        if(style==='none') return;
+        if(style==='lip'){
+          const lip = new THREE.Mesh(new THREE.BoxGeometry(W*0.92, 0.08, 0.30), mat);
+          lip.position.set(0,0.02,-0.02); lip.castShadow=true; this.spoilerGroup.add(lip);
+          const lip2 = new THREE.Mesh(new THREE.BoxGeometry(W*0.75, 0.05, 0.18), mat);
+          lip2.position.set(0,0.06,0.02); lip2.rotation.x = -0.15; lip2.castShadow=true; this.spoilerGroup.add(lip2);
+        } else if(style==='gt'){
+          // Aero wing with endplates
+          const wing = new THREE.Mesh(new THREE.BoxGeometry(W*1.12, 0.06, 0.52), mat);
+          wing.position.set(0,0.36,0); wing.rotation.x = -0.12; wing.castShadow=true; this.spoilerGroup.add(wing);
+          const wing2 = new THREE.Mesh(new THREE.BoxGeometry(W*0.95, 0.04, 0.28), mat);
+          wing2.position.set(0,0.24,0.10); wing2.rotation.x = 0.18; wing2.castShadow=true; this.spoilerGroup.add(wing2);
+          [-W*0.38, W*0.38].forEach(x=>{
+            const p = new THREE.Mesh(new THREE.BoxGeometry(0.08,0.42,0.34), mat);
+            p.position.set(x,0.16,0.02); p.castShadow=true; this.spoilerGroup.add(p);
+            const end = new THREE.Mesh(new THREE.BoxGeometry(0.04,0.34,0.46), mat);
+            end.position.set(x + (x>0?0.04:-0.04),0.26,-0.02); end.castShadow=true; this.spoilerGroup.add(end);
+          });
+        }
+      }
+
+      applyOptions(options){
+        // Rebuild for simplicity/correctness (small mesh)
+        this.options = {...this.options, ...options};
+        const pos = this.group.position.clone();
+        const rotY = this.heading;
+        const keep = {speed:this.speed,velY:this.velY,onGround:this.onGround,nos:this.nos,damage:this.damage,health:this.health};
+        this.buildMesh();
+        this.group.position.copy(pos);
+        this.group.rotation.y = rotY;
+        Object.assign(this, keep);
+      }
+
+      setHeadlights(on){
+        this.headlightsOn = on;
+        const intensity = on ? 18 : 0;
+        this.headlights.forEach(s=> s.intensity = intensity);
+      }
+    }
+
+    // -------------------- 8) Particles (dust/smoke/sparks) --------------------
+    class Particles {
+      constructor(scene, max=350){
+        this.scene=scene; this.max=max;
+        const geo = new THREE.BufferGeometry();
+        this.positions = new Float32Array(max*3);
+        this.vels = []; // {vx,vy,vz,life,maxLife,size}
+        for(let i=0;i<max;i++){
+          this.positions[i*3+1] = -9999;
+          this.vels.push({vx:0,vy:0,vz:0,life:0,maxLife:1,size:1, type:'dust'});
+        }
+        geo.setAttribute('position', new THREE.BufferAttribute(this.positions,3));
+        this.mat = new THREE.PointsMaterial({color:0xd8c9a8, size:0.7, transparent:true, opacity:0.55, depthWrite:false});
+        this.points = new THREE.Points(geo, this.mat);
+        this.points.frustumCulled=false;
+        this.scene.add(this.points);
+        this.cursor=0;
+      }
+      emit(origin, vel, opts={}){
+        const i=this.cursor; this.cursor=(this.cursor+1)%this.max;
+        this.positions[i*3]=origin.x; this.positions[i*3+1]=origin.y; this.positions[i*3+2]=origin.z;
+        const p=this.vels[i];
+        p.vx=vel.x; p.vy=vel.y; p.vz=vel.z;
+        p.life=opts.life||0.8; p.maxLife=p.life;
+        p.size=opts.size||0.7;
+        p.type=opts.type||'dust';
+      }
+      update(dt){
+        // fade by shrinking size globally (simple) and moving points
+        for(let i=0;i<this.max;i++){
+          const p=this.vels[i];
+          if(p.life<=0) { this.positions[i*3+1] = -9999; continue; }
+          p.life -= dt;
+          this.positions[i*3]   += p.vx*dt;
+          this.positions[i*3+1] += p.vy*dt;
+          this.positions[i*3+2] += p.vz*dt;
+          p.vy += 0.8*dt; // slight rise
+          p.vx *= 0.98; p.vz *= 0.98;
+          if(p.life<=0) this.positions[i*3+1] = -9999;
+        }
+        this.points.geometry.attributes.position.needsUpdate = true;
+      }
+    }
+
+    class Sparks {
+      constructor(scene, max=220){
+        this.scene=scene; this.max=max;
+        const geo = new THREE.BufferGeometry();
+        this.positions = new Float32Array(max*3);
+        this.vels=[];
+        for(let i=0;i<max;i++){ this.positions[i*3+1]=-9999; this.vels.push({vx:0,vy:0,vz:0,life:0,maxLife:1}); }
+        geo.setAttribute('position', new THREE.BufferAttribute(this.positions,3));
+        this.mat = new THREE.PointsMaterial({color:0xffd36a, size:0.35, transparent:true, opacity:0.95, depthWrite:false, blending:THREE.AdditiveBlending});
+        this.points=new THREE.Points(geo,this.mat);
+        this.points.frustumCulled=false;
+        this.scene.add(this.points); this.cursor=0;
+      }
+      emit(origin, vel, life=0.5){
+        const i=this.cursor; this.cursor=(this.cursor+1)%this.max;
+        this.positions[i*3]=origin.x; this.positions[i*3+1]=origin.y; this.positions[i*3+2]=origin.z;
+        const p=this.vels[i]; p.vx=vel.x; p.vy=vel.y; p.vz=vel.z; p.life=life; p.maxLife=life;
+      }
+      burst(origin, normal, intensity=1){
+        const n = Math.max(6, Math.floor(10*intensity));
+        for(let i=0;i<n;i++){
+          const v = new THREE.Vector3(
+            (Math.random()-0.5)*6*intensity + normal.x*3*intensity,
+            Math.random()*4*intensity + 1.5,
+            (Math.random()-0.5)*6*intensity + normal.z*3*intensity
+          );
+          this.emit(origin.clone().add(new THREE.Vector3((Math.random()-0.5)*0.4,0.2+Math.random()*0.4,(Math.random()-0.5)*0.4)), v, 0.25+Math.random()*0.45);
+        }
+      }
+      update(dt){
+        for(let i=0;i<this.max;i++){
+          const p=this.vels[i]; if(p.life<=0){ this.positions[i*3+1]=-9999; continue; }
+          p.life-=dt;
+          this.positions[i*3]+=p.vx*dt; this.positions[i*3+1]+=p.vy*dt; this.positions[i*3+2]+=p.vz*dt;
+          p.vy -= 9.8*dt; // gravity pulls sparks down
+          p.vx*=0.96; p.vz*=0.96;
+          if(p.life<=0 || this.positions[i*3+1] < -50) this.positions[i*3+1]=-9999;
+        }
+        this.points.geometry.attributes.position.needsUpdate=true;
+      }
+    }
+    class Smoke {
+      constructor(scene, max=180){
+        this.scene=scene; this.max=max;
+        const geo = new THREE.BufferGeometry();
+        this.positions = new Float32Array(max*3);
+        this.vels=[];
+        for(let i=0;i<max;i++){ this.positions[i*3+1]=-9999; this.vels.push({vx:0,vy:0,vz:0,life:0}); }
+        geo.setAttribute('position', new THREE.BufferAttribute(this.positions,3));
+        this.mat = new THREE.PointsMaterial({color:0x444444, size:1.2, transparent:true, opacity:0.35, depthWrite:false});
+        this.points=new THREE.Points(geo,this.mat);
+        this.points.frustumCulled=false;
+        this.scene.add(this.points); this.cursor=0;
+      }
+      emit(origin, vel, life=1.2){
+        const i=this.cursor; this.cursor=(this.cursor+1)%this.max;
+        this.positions[i*3]=origin.x; this.positions[i*3+1]=origin.y; this.positions[i*3+2]=origin.z;
+        const p=this.vels[i]; p.vx=vel.x; p.vy=vel.y; p.vz=vel.z; p.life=life;
+      }
+      update(dt){
+        for(let i=0;i<this.max;i++){
+          const p=this.vels[i]; if(p.life<=0){ this.positions[i*3+1]=-9999; continue; }
+          p.life-=dt;
+          this.positions[i*3]+=p.vx*dt; this.positions[i*3+1]+=p.vy*dt; this.positions[i*3+2]+=p.vz*dt;
+          p.vy += 1.4*dt; p.vx*=0.99; p.vz*=0.99;
+          if(p.life<=0) this.positions[i*3+1]=-9999;
+        }
+        this.points.geometry.attributes.position.needsUpdate=true;
+      }
+    }
+
+    // -------------------- 9) Camera Controller --------------------
+    class CameraRig {
+      constructor(camera){
+        this.camera = camera;
+        this.mode = 'chase'; // chase | hood | cinematic
+        this.modes = ['chase','hood','cinematic'];
+        this.label = 'Chase';
+        this.shake = 0;
+        this._tmp = new THREE.Vector3();
+        this._tmp2 = new THREE.Vector3();
+        this._look = new THREE.Vector3();
+        this.currentPos = new THREE.Vector3();
+        this.currentLook = new THREE.Vector3();
+        this.initialized = false;
+      }
+      cycle(){
+        const i = this.modes.indexOf(this.mode);
+        this.mode = this.modes[(i+1)%this.modes.length];
+        this.label = this.mode==='chase'?'Chase':(this.mode==='hood'?'Hood / Bumper':'Cinematic');
+        return this.label;
+      }
+      addShake(amount){ this.shake = clamp(this.shake + amount, 0, 1.5); }
+
+      update(dt, car, track){
+        const mode = this.mode;
+        const carPos = car.group.position;
+        const yaw = car.heading;
+        const forward = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
+        const right = new THREE.Vector3(forward.z, 0, -forward.x);
+        const speed = Math.abs(car.speed);
+
+        let desiredPos = this._tmp;
+        let desiredLook = this._tmp2;
+
+        if(mode === 'chase'){
+          // Behind and above, slight look-ahead
+          const back = 7.5 + clamp(speed*0.05, 0, 2.5);
+          const up = 3.2 + clamp(speed*0.015, 0, 0.8);
+          desiredPos.copy(carPos).addScaledVector(forward, -back).addScaledVector(right, 0).add(new THREE.Vector3(0, up, 0));
+          desiredLook.copy(carPos).addScaledVector(forward, 5.5).add(new THREE.Vector3(0, 1.1, 0));
+          // side lean feel
+          desiredPos.addScaledVector(right, -car.bodyRoll * 0.8);
+        } else if(mode === 'hood'){
+          // Low bumper/hood cam
+          const hood = carPos.clone().addScaledVector(forward, 1.8).add(new THREE.Vector3(0, 1.15, 0));
+          desiredPos.copy(hood).addScaledVector(right, 0);
+          desiredLook.copy(carPos).addScaledVector(forward, 30).add(new THREE.Vector3(0, 0.9, 0));
+        } else {
+          // Cinematic: offset side camera that looks at car, blends with a track-side anchor
+          const t = performance.now()*0.00015;
+          const side = Math.sin(t*1.7) > 0 ? 1 : -1;
+          const dist = 10 + Math.sin(t*0.9)*2;
+          const height = 3.5 + Math.sin(t*1.3)*1.2;
+          desiredPos.copy(carPos).addScaledVector(right, side*dist).addScaledVector(forward, -4 + Math.sin(t*0.7)*3).add(new THREE.Vector3(0,height,0));
+          desiredLook.copy(carPos).addScaledVector(forward, 3).add(new THREE.Vector3(0,0.9,0));
+        }
+
+        // Keep camera above terrain/road surface (avoid clipping through mountain)
+        const groundY = track.surfaceInfo(desiredPos.x, desiredPos.z, carPos.y).groundY;
+        const minY = groundY + 1.6;
+        if(desiredPos.y < minY) desiredPos.y = minY;
+
+        // Smooth follow (damped). Hood is tighter for responsiveness.
+        const posLambda = mode==='hood' ? 18 : (mode==='chase' ? 7 : 3.5);
+        const lookLambda = mode==='hood' ? 20 : (mode==='chase' ? 8 : 4.5);
+        if(!this.initialized){
+          this.currentPos.copy(desiredPos);
+          this.currentLook.copy(desiredLook);
+          this.initialized = true;
+        }
+        this.currentPos.x = damp(this.currentPos.x, desiredPos.x, posLambda, dt);
+        this.currentPos.y = damp(this.currentPos.y, desiredPos.y, posLambda, dt);
+        this.currentPos.z = damp(this.currentPos.z, desiredPos.z, posLambda, dt);
+        this.currentLook.x = damp(this.currentLook.x, desiredLook.x, lookLambda, dt);
+        this.currentLook.y = damp(this.currentLook.y, desiredLook.y, lookLambda, dt);
+        this.currentLook.z = damp(this.currentLook.z, desiredLook.z, lookLambda, dt);
+
+        // Apply subtle shake (collisions/rough ground)
+        const shake = this.shake;
+        if(shake > 0.001){
+          const s = shake * 0.25;
+          this.currentPos.x += (Math.random()-0.5)*s;
+          this.currentPos.y += (Math.random()-0.5)*s*0.6;
+          this.currentPos.z += (Math.random()-0.5)*s;
+          this.shake = Math.max(0, this.shake - dt*1.8);
+        }
+
+        this.camera.position.copy(this.currentPos);
+        this.camera.lookAt(this.currentLook);
+
+        // Dynamic FOV for speed feel (chase/cinematic)
+        const baseFov = mode==='hood' ? 72 : 60;
+        const targetFov = baseFov + clamp(speed*0.18, 0, 14) + (car.nosActive ? 6 : 0);
+        this.camera.fov = damp(this.camera.fov, targetFov, 4, dt);
+        this.camera.updateProjectionMatrix();
+      }
+    }
+
+    // -------------------- 10) HUD / Minimap --------------------
+    class HUD {
+      constructor(){
+        this.el = {
+          hud: document.getElementById('hud'),
+          garage: document.getElementById('garage'),
+          speed: document.getElementById('speedVal'),
+          gear: document.getElementById('gear'),
+          rpmBar: document.getElementById('rpmBar'),
+          rpmText: document.getElementById('rpmText'),
+          nosBar: document.getElementById('nosBar'),
+          nosText: document.getElementById('nosText'),
+          dmgBar: document.getElementById('dmgBar'),
+          dmgText: document.getElementById('dmgText'),
+          camName: document.getElementById('camName'),
+          carName: document.getElementById('hudCarName'),
+          surface: document.getElementById('surfaceLabel'),
+          time: document.getElementById('timeLabel'),
+          msg: document.getElementById('msg'),
+          minimap: document.getElementById('minimap'),
+        };
+        this.mm = this.el.minimap.getContext('2d');
+        this.msgTimer = 0;
+      }
+      showGame(show){
+        this.el.hud.style.display = show ? 'block' : 'none';
+        this.el.garage.style.display = show ? 'none' : 'flex';
+      }
+      setCarName(name){ this.el.carName.textContent = name; }
+      setCam(name){ this.el.camName.textContent = name; }
+      showMessage(text, sub='', secs=2.2){
+        this.el.msg.innerHTML = `${text}${sub?`<small>${sub}</small>`:''}`;
+        this.el.msg.style.display='block';
+        this.msgTimer = secs;
+      }
+      update(dt, car, runTime){
+        if(this.msgTimer>0){ this.msgTimer-=dt; if(this.msgTimer<=0) this.el.msg.style.display='none'; }
+        const kmh = Math.max(0, Math.round(Math.abs(car.speed) * 3.6));
+        this.el.speed.textContent = kmh;
+        this.el.gear.textContent = car.gearLabel;
+        const rpmPct = clamp(car.rpm*100, 0, 100);
+        this.el.rpmBar.style.width = rpmPct.toFixed(1)+'%';
+        this.el.rpmText.textContent = Math.round(rpmPct*45);
+        const nosPct = clamp(car.nos*100,0,100);
+        this.el.nosBar.style.width = nosPct.toFixed(1)+'%';
+        this.el.nosText.textContent = Math.round(nosPct)+'%';
+        const dmgPct = clamp(car.damage*100,0,100);
+        this.el.dmgBar.style.width = dmgPct.toFixed(1)+'%';
+        this.el.dmgText.textContent = Math.round(dmgPct)+'%';
+        const surf = car.surface==='road' ? 'Road' : (car.surface==='shoulder' ? 'Shoulder (low grip)' : (car.fallen?'Gorge / Fallen':'Off-road / Cliff'));
+        this.el.surface.textContent = 'Surface: ' + surf;
+        this.el.surface.style.color = car.surface==='road' ? '#8fb3a0' : (car.surface==='shoulder' ? '#ffd38a' : '#ff9a9a');
+        this.el.time.textContent = 'Run: ' + formatTime(runTime);
+      }
+      drawMinimap(track, car){
+        const ctx=this.mm, w=this.el.minimap.width, h=this.el.minimap.height;
+        ctx.clearRect(0,0,w,h);
+        // background
+        ctx.fillStyle='#0b1218'; ctx.fillRect(0,0,w,h);
+        // compute bounds from track
+        if(!this._mmBounds){
+          let minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity;
+          for(const p of track.points){ if(p.pos.x<minX)minX=p.pos.x; if(p.pos.x>maxX)maxX=p.pos.x; if(p.pos.z<minZ)minZ=p.pos.z; if(p.pos.z>maxZ)maxZ=p.pos.z; }
+          const pad=60; this._mmBounds={minX:minX-pad,maxX:maxX+pad,minZ:minZ-pad,maxZ:maxZ+pad};
+        }
+        const b=this._mmBounds;
+        const sx = (w-20)/(b.maxX-b.minX);
+        const sz = (h-20)/(b.maxZ-b.minZ);
+        const sc = Math.min(sx,sz);
+        const ox = 10 - b.minX*sc + (w-20 - (b.maxX-b.minX)*sc)/2;
+        const oz = 10 - b.minZ*sc + (h-20 - (b.maxZ-b.minZ)*sc)/2;
+        const tx = (x)=> x*sc + ox;
+        const tz = (z)=> z*sc + oz;
+
+        // road
+        ctx.strokeStyle='#6a7a88'; ctx.lineWidth=4; ctx.lineCap='round'; ctx.beginPath();
+        for(let i=0;i<track.points.length;i+=4){
+          const p=track.points[i].pos; const x=tx(p.x), y=tz(p.z);
+          if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+        }
+        ctx.closePath(); ctx.stroke();
+
+        // start marker
+        const sp = track.points[0].pos;
+        ctx.fillStyle='#ffb340'; ctx.fillRect(tx(sp.x)-3, tz(sp.z)-3, 6,6);
+
+        // car
+        const cp=car.group.position;
+        ctx.save();
+        ctx.translate(tx(cp.x), tz(cp.z));
+        ctx.rotate(-car.heading);
+        ctx.fillStyle='#ff4d4d';
+        ctx.beginPath(); ctx.moveTo(0,-6); ctx.lineTo(4,5); ctx.lineTo(-4,5); ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // -------------------- 11) Main Game / State --------------------
+    class Game {
+      constructor(){
+        this.container = document.getElementById('app');
+        this.input = new Input();
+        this.audio = new AudioEngine();
+        this.hud = new HUD();
+
+        // Renderer
+        this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference:'high-performance' });
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        this.renderer.setSize(window.innerWidth, window.innerHeight);
+        this.renderer.shadowMap.enabled = true;
+        this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        this.renderer.toneMappingExposure = 1.05;
+        this.container.appendChild(this.renderer.domElement);
+
+        // Scene & camera
+        this.scene = new THREE.Scene();
+        this.camera = new THREE.PerspectiveCamera(60, window.innerWidth/window.innerHeight, 0.5, 1800);
+        this.camera.position.set(0,20,30);
+        this.cameraRig = new CameraRig(this.camera);
+
+        // World
+        this.track = new Track();
+        this.env = new Environment(this.scene, this.track);
+        this.dust = new Particles(this.scene, 320);
+        this.smoke = new Smoke(this.scene, 180);
+        this.sparks = new Sparks(this.scene, 220);
+
+        // Car
+        this.selectedCarDef = CAR_CATALOG[0];
+        this.custom = {
+          paint: CAR_CATALOG[0].color,
+          neon: true,
+          neonColor: NEON_COLORS[0],
+          wheel: WHEEL_STYLES[0].id,
+          spoiler: 'gt'
+        };
+        this.car = new Car(this.selectedCarDef, this.custom);
+        this.scene.add(this.car.group);
+
+        // State
+        this.state = 'garage'; // garage | running
+        this.runTime = 0;
+        this.lastT = performance.now();
+        this.accum = 0;
+        this.fixedDt = 1/60;
+        this.maxDt = 0.05;
+        this.headlightsOn = false;
+
+        // Garage preview placement
+        this.placeCarAtStart();
+        this.cameraRig.mode = 'cinematic';
+        this.cameraRig.initialized = false;
+
+        // UI
+        this.buildGarageUI();
+        this.bindUI();
+
+        window.addEventListener('resize', ()=>this.onResize());
+        // Prevent context menu on right click draggy situations
+        window.addEventListener('contextmenu', e=>e.preventDefault());
+
+        // Start loop
+        requestAnimationFrame((t)=>this.loop(t));
+      }
+
+      placeCarAtStart(){
+        const s = this.track.sampleAtS(10);
+        const pos = s.pos.clone().add(new THREE.Vector3(0, 2.5, 0));
+        const heading = Math.atan2(s.tangent.x, s.tangent.z);
+        this.car.resetPose(pos, heading);
+        // Nudge onto road surface
+        this.snapCarToGround(true);
+      }
+
+      snapCarToGround(hard=false){
+        const info = this.track.surfaceInfo(this.car.group.position.x, this.car.group.position.z, this.car.group.position.y);
+        const targetY = info.groundY + this.car.dim.wheelR - 0.02;
+        if(hard) { this.car.group.position.y = targetY; this.car.velY = 0; this.car.onGround = true; }
+        return info;
+      }
+
+      buildGarageUI(){
+        // Car cards
+        const cards = document.getElementById('carCards');
+        cards.innerHTML = '';
+        CAR_CATALOG.forEach(def=>{
+          const el = document.createElement('div');
+          el.className = 'car-card' + (def.id===this.selectedCarDef.id?' active':'');
+          el.dataset.id = def.id;
+          el.innerHTML = `<div class="name">${def.name}</div><div class="desc">${def.desc}</div>`;
+          el.addEventListener('click', ()=>{
+            this.selectCar(def.id);
+          });
+          cards.appendChild(el);
+        });
+        // Paint swatches
+        const paintWrap = document.getElementById('paintSwatches');
+        paintWrap.innerHTML='';
+        PAINTS.forEach(hex=>{
+          const s=document.createElement('div'); s.className='swatch'+(hex===this.custom.paint?' active':'');
+          s.style.background = '#'+hex.toString(16).padStart(6,'0');
+          s.addEventListener('click', ()=>{ this.custom.paint=hex; this.syncGarageUI(); this.applyCustomization(); });
+          paintWrap.appendChild(s);
+        });
+        // Neon swatches
+        const neonWrap = document.getElementById('neonSwatches');
+        neonWrap.innerHTML='';
+        NEON_COLORS.forEach(hex=>{
+          const s=document.createElement('div'); s.className='swatch'+(hex===this.custom.neonColor?' active':'');
+          s.style.background = '#'+hex.toString(16).padStart(6,'0');
+          s.style.boxShadow = `0 0 10px #${hex.toString(16).padStart(6,'0')}88, inset 0 0 0 2px #0005`;
+          s.addEventListener('click', ()=>{ this.custom.neonColor=hex; this.syncGarageUI(); this.applyCustomization(); });
+          neonWrap.appendChild(s);
+        });
+        // Wheels
+        const wheelWrap = document.getElementById('wheelOptions');
+        wheelWrap.innerHTML='';
+        WHEEL_STYLES.forEach(w=>{
+          const b=document.createElement('button'); b.className='opt'+(w.id===this.custom.wheel?' active':''); b.textContent=w.name;
+          b.addEventListener('click', ()=>{ this.custom.wheel=w.id; this.syncGarageUI(); this.applyCustomization(); });
+          wheelWrap.appendChild(b);
+        });
+        // Spoilers
+        const spWrap = document.getElementById('spoilerOptions');
+        spWrap.innerHTML='';
+        SPOILER_STYLES.forEach(sp=>{
+          const b=document.createElement('button'); b.className='opt'+(sp.id===this.custom.spoiler?' active':''); b.textContent=sp.name;
+          b.addEventListener('click', ()=>{ this.custom.spoiler=sp.id; this.syncGarageUI(); this.applyCustomization(); });
+          spWrap.appendChild(b);
+        });
+        document.getElementById('neonToggle').checked = this.custom.neon;
+        this.updateSpecPanel();
+      }
+
+      syncGarageUI(){
+        // refresh active classes without rebuilding everything
+        document.querySelectorAll('.car-card').forEach(el=> el.classList.toggle('active', el.dataset.id===this.selectedCarDef.id));
+        const paintWrap=document.getElementById('paintSwatches');
+        [...paintWrap.children].forEach((el,i)=> el.classList.toggle('active', PAINTS[i]===this.custom.paint));
+        const neonWrap=document.getElementById('neonSwatches');
+        [...neonWrap.children].forEach((el,i)=> el.classList.toggle('active', NEON_COLORS[i]===this.custom.neonColor));
+        const wheelWrap=document.getElementById('wheelOptions');
+        [...wheelWrap.children].forEach((el,i)=> el.classList.toggle('active', WHEEL_STYLES[i].id===this.custom.wheel));
+        const spWrap=document.getElementById('spoilerOptions');
+        [...spWrap.children].forEach((el,i)=> el.classList.toggle('active', SPOILER_STYLES[i].id===this.custom.spoiler));
+        document.getElementById('neonToggle').checked = this.custom.neon;
+        this.updateSpecPanel();
+      }
+
+      updateSpecPanel(){
+        document.getElementById('specName').textContent = this.selectedCarDef.name;
+        const stats = this.selectedCarDef.stats;
+        const statsEl = document.getElementById('specStats');
+        statsEl.innerHTML = '';
+        for(const [k,v] of Object.entries(stats)){
+          const row=document.createElement('div'); row.className='stat';
+          row.innerHTML = `<span style="color:#9fb0c2">${k}</span> <b>${'?'.repeat(v)}${'?'.repeat(10-v)}</b>`;
+          statsEl.appendChild(row);
+        }
+        document.getElementById('specDesc').textContent = this.selectedCarDef.desc;
+      }
+
+      selectCar(id){
+        const def = CAR_CATALOG.find(c=>c.id===id); if(!def) return;
+        this.selectedCarDef = def;
+        // Default paint follows car but keep user choice if they already customized? keep.
+        // Rebuild car preserving customization
+        const wasRunning = this.state==='running';
+        const pos = this.car.group.position.clone();
+        const heading = this.car.heading;
+        const keepDamage = this.car.damage;
+        this.scene.remove(this.car.group);
+        this.car = new Car(def, this.custom);
+        this.scene.add(this.car.group);
+        this.car.damage = keepDamage;
+        this.car.setHeadlights(this.headlightsOn);
+        if(wasRunning){ this.car.resetPose(pos, heading); this.snapCarToGround(true); }
+        else { this.placeCarAtStart(); }
+        this.hud.setCarName(def.name);
+        this.syncGarageUI();
+      }
+
+      applyCustomization(){
+        this.car.applyOptions(this.custom);
+      }
+
+      bindUI(){
+        document.getElementById('startBtn').addEventListener('click', async ()=>{
+          await this.audio.init();
+          this.audio.resume();
+          this.startRace();
+        });
+        document.getElementById('neonToggle').addEventListener('change', (e)=>{
+          this.custom.neon = e.target.checked;
+          this.applyCustomization();
+        });
+      }
+
+      startRace(){
+        this.state = 'running';
+        this.runTime = 0;
+        this.car.fullRepair();
+        this.car.nos = 1;
+        this.placeCarAtStart();
+        this.car.setHeadlights(this.headlightsOn);
+        this.hud.showGame(true);
+        this.hud.setCarName(this.selectedCarDef.name);
+        this.hud.setCam(this.cameraRig.label);
+        this.hud.showMessage('GO!', 'Stay on the ridge. Drift carefully.', 1.8);
+        this.cameraRig.mode = 'chase';
+        this.cameraRig.initialized = false;
+      }
+
+      returnToGarage(){
+        this.state = 'garage';
+        this.hud.showGame(false);
+        this.placeCarAtStart();
+        this.cameraRig.mode = 'cinematic';
+        this.cameraRig.initialized = false;
+      }
+
+      // -------------------- Physics & Simulation --------------------
+      resetCar(full=false){
+        if(full) this.car.fullRepair();
+        this.placeCarAtStart();
+        this.car.nos = Math.max(this.car.nos, 0.35); // give some NOS back
+        this.hud.showMessage(full?'FULL RESET':'RESPAWNED', full?'Back in the garage build.':'Back on the road.', 1.4);
+      }
+
+      // Solid collision resolution against scenery colliders (trees, rocks, guardrails, cliff walls).
+      // Uses bounding-radius checks in XZ with a vertical overlap window (capsule-like approximation).
+      // Exposed gorge edges remain open because no colliders are placed there.
+      resolveSceneryCollisions(car, dt){
+        const pos = car.group.position;
+        const carR = 1.25; // car bounding radius (XZ)
+        const carMinY = pos.y - 0.2;
+        const carMaxY = pos.y + 1.4;
+        let hit = null;
+        let totalPushX = 0, totalPushZ = 0;
+        let count = 0;
+
+        // Check a limited set: simple distance prefilter (squared) keeps it cheap.
+        const colliders = this.env.colliders;
+        for(let i=0;i<colliders.length;i++){
+          const c = colliders[i];
+          const dx = pos.x - c.x;
+          const dz = pos.z - c.z;
+          // quick reject
+          const approx = carR + c.r;
+          if(Math.abs(dx) > approx+0.1 || Math.abs(dz) > approx+0.1) continue;
+          const distSq = dx*dx + dz*dz;
+          const minDist = approx;
+          if(distSq > minDist*minDist) continue;
+          // vertical overlap (allows jumping/being above small rocks in principle)
+          if(carMaxY < c.minY || carMinY > c.maxY) continue;
+          const dist = Math.sqrt(distSq) || 0.0001;
+          const overlap = minDist - dist;
+          const nx = dx / dist;
+          const nz = dz / dist;
+          totalPushX += nx * overlap;
+          totalPushZ += nz * overlap;
+          count++;
+          if(!hit || overlap > hit.overlap) hit = {nx, nz, overlap, collider:c, dist};
+        }
+
+        if(count > 0 && hit){
+          // Push car out of collision
+          pos.x += totalPushX;
+          pos.z += totalPushZ;
+
+          // Deflect/bounce velocity relative to collision normal
+          const forward = new THREE.Vector3(Math.sin(car.heading), 0, Math.cos(car.heading));
+          const speed = car.speed;
+          const velX = forward.x * speed;
+          const velZ = forward.z * speed;
+          // Use averaged normal for stability
+          const nLen = Math.hypot(totalPushX, totalPushZ) || 1;
+          const nx = totalPushX / nLen;
+          const nz = totalPushZ / nLen;
+          const vDotN = velX*nx + velZ*nz; // velocity component into collider
+          if(vDotN < 0){
+            // Reflect the inward component with restitution + slide damping
+            const restitution = 0.25;
+            const slideDamp = 0.72;
+            const reflX = velX - (1+restitution) * vDotN * nx;
+            const reflZ = velZ - (1+restitution) * vDotN * nz;
+            // Convert back to scalar speed along current heading (arcade-friendly)
+            const newSpeedAlongForward = (reflX*forward.x + reflZ*forward.z) * slideDamp;
+            car.speed = clamp(newSpeedAlongForward, -20, 120);
+            // Add a small yaw deflection away from the wall
+            const side = forward.x*nz - forward.z*nx; // cross in 2D
+            car.bodyYawVel += clamp(side * Math.abs(vDotN) * 0.015, -2.5, 2.5);
+          } else {
+            // Already moving away; just damp slightly
+            car.speed *= 0.98;
+          }
+
+          // Damage, audio, sparks/smoke based on impact severity
+          const impactSpeed = Math.max(0, -vDotN);
+          if(impactSpeed > 2.5 && (performance.now() - car.lastCollisionT) > 180){
+            car.lastCollisionT = performance.now();
+            const severity = clamp(impactSpeed / 28, 0.1, 1);
+            car.damage = clamp(car.damage + severity * (hit.collider.type==='tree' ? 0.10 : 0.07), 0, 1);
+            this.audio.triggerCollision(severity);
+            this.cameraRig.addShake(0.25 + severity*0.6);
+
+            // Sparks at contact point
+            const contact = new THREE.Vector3(pos.x - nx*carR, pos.y + 0.7, pos.z - nz*carR);
+            this.sparks.burst(contact, new THREE.Vector3(nx,0,nz), 0.6 + severity*1.2);
+
+            // Impact dust/smoke puff
+            for(let k=0;k<6;k++){
+              this.dust.emit(contact.clone(), new THREE.Vector3((Math.random()-0.5)*3+nx*2, Math.random()*2+1, (Math.random()-0.5)*3+nz*2), {life:0.5+Math.random()*0.4});
+            }
+            this.smoke.emit(contact.clone(), new THREE.Vector3(nx*1.5, 1.5+Math.random()*1.5, nz*1.5), 0.8+Math.random()*0.5);
+          } else if(impactSpeed > 0.5){
+            // gentle scrape
+            car.speed *= 0.995;
+            car.damage = clamp(car.damage + dt*0.003, 0, 1);
+          }
+        }
+      }
+
+      step(dt){
+        // dt is fixed (clamped by accumulator)
+        const car = this.car;
+        const inp = this.input;
+        const spec = car.spec;
+
+        // --- Input (only when running) ---
+        let throttle = 0, brake = 0, steerInput = 0, handbrake = false, nosHeld = false;
+        if(this.state === 'running' && !car.fallen){
+          throttle = (inp.is('w') || inp.is('arrowup')) ? 1 : 0;
+          brake    = (inp.is('s') || inp.is('arrowdown')) ? 1 : 0;
+          // Steering: D / ArrowRight = turn right, A / ArrowLeft = turn left.
+          // Positive yaw rotates the car's forward vector toward +X (world right),
+          // which is screen-right from the chase/hood camera perspective.
+          steerInput = (inp.is('d') || inp.is('arrowright') ? 1 : 0) - (inp.is('a') || inp.is('arrowleft') ? 1 : 0);
+          steerInput = clamp(steerInput, -1, 1);
+          handbrake = inp.is(' ');
+          nosHeld = inp.is('shift');
+        }
+
+        // --- Ground query ---
+        const pos = car.group.position;
+        const info = this.track.surfaceInfo(pos.x, pos.z, pos.y);
+        car.surface = info.surface;
+        const onRoad = info.onRoad;
+        const onShoulder = info.onShoulder;
+        const onCliff = (!onRoad && !onShoulder);
+        car.offroad = onRoad ? 0 : (onShoulder ? 0.45 : 1.0);
+
+        // Determine ground height under car
+        const groundY = info.groundY + car.dim.wheelR - 0.02;
+        const heightAbove = pos.y - groundY;
+
+        // Ground contact
+        if(heightAbove <= 0.18){
+          // landed or on ground
+          if(!car.onGround && car.velY < -6){
+            // landing impact
+            const impact = clamp(Math.abs(car.velY)/18, 0, 1);
+            car.damage = clamp(car.damage + impact*0.12, 0, 1);
+            this.cameraRig.addShake(impact*0.8);
+            this.audio.triggerCollision(impact);
+          }
+          car.onGround = true;
+          car.groundedFrames++;
+          car.airborneTime = 0;
+          // snap with slight suspension smoothing
+          pos.y = damp(pos.y, groundY, 18, dt);
+          if(Math.abs(pos.y-groundY) < 0.5) car.velY = 0;
+        } else {
+          car.onGround = false;
+          car.groundedFrames = 0;
+          car.airborneTime += dt;
+        }
+
+        // --- Fall / cliff detection (true drop-off) ---
+        // If we're well below road level or far off the shoulder on a cliff, we're falling/tumbling.
+        const roadDelta = info.roadY - (pos.y - car.dim.wheelR); // how far below road surface
+        const farOff = info.absLat - (info.sample.width + this.track.shoulder);
+        const fallingIntoGorge = (onCliff && (farOff > 6 || roadDelta > 3.5)) || (roadDelta > 8);
+        if(fallingIntoGorge && !car.fallen){
+          car.fallTimer += dt;
+          // tumbling visuals
+          car.bodyRoll = damp(car.bodyRoll, Math.sin(performance.now()*0.01)*0.8, 3, dt);
+          car.bodyPitch = damp(car.bodyPitch, Math.cos(performance.now()*0.013)*0.6, 3, dt);
+          // progressive damage while tumbling down the gorge
+          car.damage = clamp(car.damage + dt * 0.08, 0, 1);
+          // lose control / bleed speed
+          car.speed *= Math.pow(0.25, dt);
+          if(car.fallTimer > 1.2 || roadDelta > 18){
+            car.fallen = true;
+            this.hud.showMessage('WRECKED', 'You went over the cliff. Press R to reset.', 4.0);
+            this.audio.triggerCollision(0.8);
+            this.cameraRig.addShake(0.8);
+          }
+        } else {
+          car.fallTimer = Math.max(0, car.fallTimer - dt*0.5);
+        }
+
+        // --- Powertrain ---
+        const maxSpeed = spec.maxSpeed * (1 - car.damage*0.25); // damage reduces top speed
+        const accel = spec.accel * (1 - car.damage*0.15);
+        const brakePower = spec.brake;
+        // NOS
+        car.nosActive = false;
+        let nosBoost = 0;
+        if(nosHeld && car.nos > 0.02 && throttle > 0 && !car.fallen){
+          car.nosActive = true;
+          nosBoost = spec.nosPower;
+          car.nos = Math.max(0, car.nos - dt*0.22); // ~4.5s full tank
+        } else {
+          // recharge slowly when not boosting
+          car.nos = Math.min(1, car.nos + dt*0.025);
+        }
+        // Trigger NOS sound on press
+        if(this.input.consumePressed('shift') && car.nos > 0.05 && this.state==='running'){
+          this.audio.triggerNos();
+        }
+
+        // Surface grip/drag
+        const surfaceGrip = onRoad ? 1.0 : (onShoulder ? 0.62 : 0.38);
+        const rollingDrag = onRoad ? 1.8 : (onShoulder ? 3.8 : 6.5);
+        const grip = spec.grip * surfaceGrip * (1 - car.damage*0.1);
+
+        // Forward force
+        let drive = 0;
+        if(throttle > 0) drive += accel + nosBoost;
+        if(brake > 0) {
+          if(car.speed > 1) drive -= brakePower;
+          else drive -= accel * 0.55; // reverse
+        }
+        // Natural drag
+        const drag = rollingDrag + Math.abs(car.speed)*0.12;
+        if(!car.onGround) {
+          // in air: no drive, little drag
+          drive = 0;
+        }
+        // Apply longitudinal acceleration
+        car.speed += (drive - Math.sign(car.speed)*drag) * dt;
+        // Clamp speed
+        const maxReverse = -18;
+        car.speed = clamp(car.speed, maxReverse, maxSpeed + (car.nosActive?10:0));
+
+        // Stop creep
+        if(throttle===0 && brake===0 && Math.abs(car.speed) < 0.4) car.speed = damp(car.speed, 0, 8, dt);
+
+        // --- Steering / drift ---
+        const speedAbs = Math.abs(car.speed);
+        const steerBase = spec.steer * (0.55 + 0.45 * (1 - clamp(speedAbs/90,0,1))); // less steer at speed
+        // Handbrake loosens rear and sharpens yaw (drift)
+        const hb = handbrake && speedAbs > 6 && car.onGround;
+        const steerAuthority = steerBase * (hb ? 1.35 : 1.0) * (car.onGround ? 1 : 0.35);
+        // Grip-limited turn: low grip => more slide
+        const turnGrip = grip * (hb ? 0.45 : 1.0);
+        const targetYawRate = steerInput * steerAuthority * clamp(speedAbs/18, 0, 1) * (0.6 + 0.4*turnGrip);
+        // Smooth yaw rate for stability
+        car.bodyYawVel = damp(car.bodyYawVel, targetYawRate, (hb?3.5:6.0), dt);
+
+        // Slip calculation (for visuals/audio)
+        const intendedTurn = Math.abs(steerInput) * clamp(speedAbs/40,0,1);
+        const driftFactor = hb ? 0.7 : 0.0;
+        const surfaceSlip = (1 - surfaceGrip) * clamp(speedAbs/30,0,1) * 0.8;
+        car.slipAmount = clamp(intendedTurn*0.35 + driftFactor + surfaceSlip + (car.nosActive?0.1:0), 0, 1);
+        if(!car.onGround) car.slipAmount = 0;
+
+        // Apply heading (only when moving or sliding)
+        if(speedAbs > 0.2 || Math.abs(car.bodyYawVel)>0.01){
+          // reverse steering feel when reversing
+          const dir = car.speed >= -0.5 ? 1 : -1;
+          car.heading += car.bodyYawVel * dt * dir;
+        }
+
+        // Lateral slip when low grip / handbrake (drift sideways)
+        let lateralSlide = 0;
+        if(car.onGround && speedAbs > 5){
+          const slipPush = (1 - turnGrip) * steerInput * speedAbs * 0.012;
+          const hbPush = hb ? steerInput * speedAbs * 0.018 : 0;
+          lateralSlide = slipPush + hbPush;
+        }
+
+        // --- Integrate position ---
+        const forward = new THREE.Vector3(Math.sin(car.heading), 0, Math.cos(car.heading));
+        const right = new THREE.Vector3(forward.z, 0, -forward.x);
+        pos.addScaledVector(forward, car.speed * dt);
+        pos.addScaledVector(right, lateralSlide * dt * 60 * 0.02);
+
+        // Gravity / vertical
+        if(!car.onGround){
+          car.velY -= 22 * dt; // gravity
+          pos.y += car.velY * dt;
+        } else {
+          car.velY = Math.max(0, car.velY);
+        }
+
+        // If the car has fallen deep below the world, keep it from dropping forever
+        if(pos.y < -120){
+          pos.y = -120;
+          car.velY = 0;
+          if(!car.fallen){
+            car.fallen = true;
+            car.damage = 1;
+            this.hud.showMessage('WRECKED', 'You went over the cliff. Press R to reset.', 4.0);
+          }
+        }
+
+        // --- Terrain collision (simple) ---
+        // If we somehow ended up inside terrain (steep rise), push up and damp speed.
+        const info2 = this.track.surfaceInfo(pos.x, pos.z, pos.y);
+        const minY2 = info2.groundY + car.dim.wheelR - 0.02;
+        if(car.onGround && pos.y < minY2 - 0.2){
+          pos.y = minY2;
+        }
+        // Hitting a steep bank/wall-like rise: detect sudden required lift
+        if(car.onGround && info2.onRoad && info2.roadY - info.roadY > 2.5 && speedAbs > 10){
+          // sudden bump
+          car.speed *= 0.85;
+          car.damage = clamp(car.damage + 0.01, 0, 1);
+          this.audio.triggerCollision(0.2);
+        }
+
+        // --- Solid scenery collisions (boulders/trees/guardrails/cliff rocks) ---
+        // Keeps exposed gorge drop-offs intact (no colliders placed there).
+        this.resolveSceneryCollisions(car, dt);
+
+        // --- Visuals: suspension pitch/roll, wheel spin ---
+        // Pitch from acceleration/braking
+        const accelSign = (throttle>0?1:0) - (brake>0 && car.speed>0?1:0);
+        const targetPitch = clamp((-accelSign * 0.035) - (car.speed>0? (drive/Math.max(1,spec.accel))*0.015:0) + (car.onGround?0:clamp(-car.velY*0.01,-0.2,0.2)), -0.12, 0.12);
+        // Roll from steering
+        const targetRoll = clamp(-steerInput * clamp(speedAbs/50,0,1) * 0.06 * (hb?1.4:1.0), -0.16, 0.16);
+        car.bodyPitch = damp(car.bodyPitch, targetPitch, 6, dt);
+        car.bodyRoll  = damp(car.bodyRoll,  (car.fallen?car.bodyRoll:targetRoll), 6, dt);
+
+        car.group.rotation.set(0, car.heading, 0);
+        car.body.rotation.x = car.bodyPitch;
+        car.body.rotation.z = car.bodyRoll;
+        // keep body slightly above wheel contact
+        car.body.position.y = 0;
+
+        // Wheel spin & steering angle visual
+        car.steerAngle = damp(car.steerAngle, steerInput * 0.35, 10, dt);
+        const wheelCirc = TAU * car.dim.wheelR;
+        const spinDelta = (car.speed * dt / wheelCirc) * TAU;
+        car.wheels.forEach(w=>{
+          if(w.spin) w.spin.rotation.x -= spinDelta; // roll forward visually
+          else w.group.rotation.x += spinDelta;
+          if(w.front) w.group.rotation.y = car.steerAngle;
+        });
+
+        // --- RPM / Gear (arcade-sim) ---
+        this.updatePowertrain(car, throttle);
+
+        // --- Damage / smoke / particles ---
+        this.updateEffects(car, dt, info2, hb);
+
+        // --- Audio ---
+        this.audio.update({
+          rpm: car.rpm,
+          throttle,
+          speed: speedAbs,
+          slipping: car.slipAmount,
+          offroad: car.offroad,
+          nos: car.nosActive,
+          airborne: !car.onGround
+        });
+
+        // Gear shift sound detection
+        if(car._lastGear !== undefined && car._lastGear !== car.gear && this.state==='running'){
+          this.audio.triggerShift();
+        }
+        car._lastGear = car.gear;
+
+        // Drift screech trigger
+        if(car.slipAmount > 0.75 && speedAbs > 12 && car.onGround){
+          car._screechCd = (car._screechCd||0) - dt;
+          if(car._screechCd <= 0){ this.audio.triggerScreech(); car._screechCd = 0.35; }
+        } else {
+          car._screechCd = 0;
+        }
+
+        // Off-road bump shake
+        if(car.onGround && onShoulder && speedAbs > 8){ this.cameraRig.addShake(0.015 * (speedAbs/30)); }
+        if(car.onGround && onCliff && speedAbs > 4){ this.cameraRig.addShake(0.03 * (speedAbs/20)); }
+
+        // Keep sun shadow camera following car for crisp shadows
+        this.updateSunFollow(car);
+
+        // Prevent car from sinking visually when on road
+        if(car.onGround && !car.fallen){
+          const surf = this.track.surfaceInfo(pos.x, pos.z, pos.y);
+          const gy = surf.groundY + car.dim.wheelR - 0.02;
+          if(pos.y < gy) pos.y = gy;
+          // if somehow way above a road dip (shouldn't happen) let gravity handle
+        }
+      }
+
+      updatePowertrain(car, throttle){
+        // Simple gear model based on speed thresholds
+        const speed = Math.abs(car.speed);
+        const gears = [0, 10, 18, 28, 40, 55, 72, 999]; // m/s thresholds
+        let gear = 1;
+        for(let i=1;i<gears.length;i++){ if(speed >= gears[i]) gear = i+1; }
+        gear = clamp(gear, 1, 6);
+        if(car.speed < -0.5 && throttle===0) { car.gearLabel = 'R'; car.rpm = clamp(speed/18, 0.1, 1); car.gear = 0; return; }
+        if(speed < 0.5) { car.gearLabel = 'N'; car.rpm = throttle ? 0.35 : 0.12; car.gear = 1; return; }
+        car.gear = gear;
+        car.gearLabel = String(gear);
+        const low = gears[gear-1];
+        const high = gears[gear];
+        const t = clamp((speed - low) / Math.max(1, high-low), 0, 1);
+        // RPM rises within gear, with a bit of throttle influence
+        car.rpm = clamp(0.18 + t*0.82 + (throttle?0.05: -0.02), 0.1, 1.0);
+      }
+
+      updateEffects(car, dt, info, handbrake){
+        // Dust when offroad or drifting
+        const speed = Math.abs(car.speed);
+        const emitDust = car.onGround && speed > 4 && (car.surface!=='road' || car.slipAmount > 0.45 || handbrake);
+        if(emitDust){
+          const count = car.surface==='road' ? (car.slipAmount>0.6?2:0) : (car.surface==='shoulder'?2:3);
+          for(let i=0;i<count;i++){
+            const back = car.group.position.clone().add(new THREE.Vector3((Math.random()-0.5)*1.2, 0.2, (Math.random()-0.5)*1.2));
+            const v = new THREE.Vector3((Math.random()-0.5)*2, Math.random()*1.5+0.5, (Math.random()-0.5)*2);
+            const col = car.surface==='road' ? 0xaaaaaa : (car.surface==='shoulder' ? 0xc9b38a : 0x8a7a66);
+            this.dust.mat.color.setHex(col);
+            this.dust.emit(back, v, {life:0.6+Math.random()*0.5, size:0.6+Math.random()*0.5});
+          }
+        }
+
+        // Smoke from damage / exhaust stress
+        car.smokeTimer -= dt;
+        const dmg = car.damage;
+        const shouldSmoke = dmg > 0.25 || (car.fallen) || (car.nosActive && speed>10);
+        if(shouldSmoke && car.smokeTimer <= 0){
+          car.smokeTimer = dmg > 0.7 ? 0.03 : (dmg > 0.4 ? 0.06 : 0.1);
+          // emit from rear
+          const yaw = car.heading;
+          const forward = new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));
+          const origin = car.group.position.clone().addScaledVector(forward, -2.2).add(new THREE.Vector3(0,0.8,0));
+          const v = new THREE.Vector3((Math.random()-0.5)*0.8, 1.2+Math.random()*1.2 + dmg*1.5, (Math.random()-0.5)*0.8);
+          v.addScaledVector(forward, -0.8);
+          this.smoke.emit(origin, v, 0.9 + Math.random()*0.8);
+          // extra dark smoke when heavily damaged
+          if(dmg > 0.6 && Math.random() < 0.5){
+            this.smoke.emit(origin.clone().add(new THREE.Vector3((Math.random()-0.5)*0.4,0.2,(Math.random()-0.5)*0.4)), v.clone().multiplyScalar(0.8), 1.2);
+          }
+        }
+
+        // Damage from harsh off-cliff scraping
+        if(car.onGround && car.surface==='cliff' && speed > 5){
+          car.damage = clamp(car.damage + dt * 0.02 * (speed/20), 0, 1);
+        }
+        // Minor damage from shoulder at speed
+        if(car.onGround && car.surface==='shoulder' && speed > 25 && Math.abs(car.slipAmount)>0.5){
+          car.damage = clamp(car.damage + dt * 0.005, 0, 1);
+        }
+        car.health = 1 - car.damage;
+
+        // Visual damage cue: darken body slightly (cheap) by adjusting material emissive
+        if(car.body && car.body.children[0] && car.body.children[0].material){
+          const mat = car.body.children[0].material;
+          if(mat.emissive) mat.emissive.setHex(car.damage > 0.7 ? 0x331111 : 0x000000);
+        }
+
+        this.dust.update(dt);
+        this.smoke.update(dt);
+        if(this.sparks) this.sparks.update(dt);
+      }
+
+      updateSunFollow(car){
+        // Move directional light/shadow camera to follow player for stable shadows
+        const p = car.group.position;
+        this.env.sun.position.set(p.x + 220, p.y + 260, p.z + 120);
+        this.env.sun.target.position.copy(p);
+        this.env.sun.target.updateMatrixWorld();
+      }
+
+      onResize(){
+        this.camera.aspect = window.innerWidth/window.innerHeight;
+        this.camera.updateProjectionMatrix();
+        this.renderer.setSize(window.innerWidth, window.innerHeight);
+      }
+
+      handleGlobalKeys(){
+        // Camera toggle
+        if(this.input.consumePressed('c')){
+          const name = this.cameraRig.cycle();
+          this.hud.setCam(name);
+          this.hud.showMessage('Camera: ' + name, '', 0.9);
+        }
+        // Headlights toggle
+        if(this.input.consumePressed('l')){
+          this.headlightsOn = !this.headlightsOn;
+          this.car.setHeadlights(this.headlightsOn);
+          this.hud.showMessage(this.headlightsOn?'Headlights ON':'Headlights OFF','',0.8);
+        }
+        // Reset / respawn
+        if(this.input.consumePressed('r')){
+          if(this.state === 'running'){
+            this.resetCar(false);
+          } else {
+            this.placeCarAtStart();
+          }
+        }
+        // Quick garage return (Escape) when running
+        if(this.input.consumePressed('escape')){
+          if(this.state === 'running') this.returnToGarage();
+        }
+      }
+
+      loop(t){
+        requestAnimationFrame((t)=>this.loop(t));
+        const dtRaw = Math.min(this.maxDt, (t - this.lastT) / 1000);
+        this.lastT = t;
+
+        // Handle keys that should work in both modes
+        this.handleGlobalKeys();
+
+        // Fixed-step simulation for stability
+        this.accum += dtRaw;
+        let steps = 0;
+        while(this.accum >= this.fixedDt && steps < 5){
+          if(this.state === 'running'){
+            this.step(this.fixedDt);
+            this.runTime += this.fixedDt;
+          } else {
+            // Garage idle: keep car settled on ground, gentle camera orbit
+            this.snapCarToGround(true);
+            // small showcase spin
+            // (we keep car static; camera handles cinematic view)
+            this.dust.update(this.fixedDt);
+            this.smoke.update(this.fixedDt);
+            this.updateSunFollow(this.car);
+          }
+          this.accum -= this.fixedDt;
+          steps++;
+        }
+        if(steps === 0 && this.state !== 'running'){
+          // still update sun follow in case of resize
+          this.updateSunFollow(this.car);
+        }
+
+        // Camera
+        this.cameraRig.update(dtRaw, this.car, this.track);
+
+        // HUD
+        if(this.state === 'running'){
+          this.hud.update(dtRaw, this.car, this.runTime);
+          this.hud.drawMinimap(this.track, this.car);
+        } else {
+          // Keep minimap hidden in garage; HUD hidden anyway
+        }
+
+        // Render
+        this.renderer.render(this.scene, this.camera);
+      }
+    }
+
+    // -------------------- Boot --------------------
+    const game = new Game();
+    // Expose for debugging/tuning in console (optional, helpful for iteration)
+    window.__game = game;
+
+    // Small quality-of-life: prevent arrow keys scrolling (already handled) and allow clicking canvas to focus
+    document.getElementById('app').addEventListener('click', ()=> window.focus());
+
+    // Start hint
+    console.log('Ridge Rush loaded. Click START RACE to begin.');
+
+  </script>
+</body>
+</html>
